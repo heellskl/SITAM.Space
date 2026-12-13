@@ -1,10 +1,11 @@
-// Campus map (v35): the SDU Campus Navigator (sdumap.vercel.app, made by an SDU student) shown inside SITAM SPACE,
-// next to the list of SITAM labs with their rooms (labs.location). /map?lab=slug highlights one lab in the list.
-import { createFileRoute, Link } from '@tanstack/react-router';
+// Campus map (v35.1): our own map of blocks F, G and I (components/campus-map.tsx, floor plans from SDU Map
+// by Adilet Batyrbayev, used with permission) next to the list of SITAM labs. /map?lab=slug opens that lab's room.
+import { createFileRoute, Link, useNavigate } from '@tanstack/react-router';
 import { useMemo, useState } from 'react';
-import { ExternalLink, FlaskConical, MapPin, Search, Users } from 'lucide-react';
+import { ArrowUpRight, FlaskConical, MapPin, Search, Users } from 'lucide-react';
 import { PageHero } from '@/components/page-hero';
-import { useLabs } from '@/lib/api';
+import { CampusMapView, placeLabs, roomCodes, useCampusMap } from '@/components/campus-map';
+import { humanError, useLabs } from '@/lib/api';
 
 export const SDU_MAP_URL = 'https://sdumap.vercel.app';
 
@@ -16,35 +17,34 @@ export const Route = createFileRoute('/map')({
 
 function CampusMap() {
   const { lab: focus } = Route.useSearch();
+  const navigate = useNavigate({ from: '/map' });
   const labs = useLabs();
+  const map = useCampusMap();
   const [q, setQ] = useState('');
-  const [loaded, setLoaded] = useState(false);
+  const placed = useMemo(() => placeLabs(map.data, labs.data ?? []), [map.data, labs.data]);
+  const onMap = useMemo(() => new Set(placed.map((p) => p.lab.id)), [placed]);
+  const setFocus = (slug: string | undefined) => void navigate({ search: slug ? { lab: slug } : {}, replace: true });
 
   const list = useMemo(() => {
     const needle = q.trim().toLowerCase();
     return (labs.data ?? [])
       .filter((l) => !needle || `${l.name} ${l.location ?? ''}`.toLowerCase().includes(needle))
-      .sort((a, b) => (a.slug === focus ? -1 : b.slug === focus ? 1 : 0) || (!!b.location === !!a.location ? a.name.localeCompare(b.name) : a.location ? -1 : 1));
-  }, [labs.data, q, focus]);
+      .sort((a, b) => Number(onMap.has(b.id)) - Number(onMap.has(a.id)) || a.name.localeCompare(b.name));
+  }, [labs.data, q, onMap]);
 
   return (
     <main className="container content-page map-page">
       <PageHero
         title="Campus map"
-        text="Find SDU buildings, rooms and the SITAM labs. The map is the SDU Campus Navigator, made by SDU students."
-        action={<a className="btn-like map-open" href={SDU_MAP_URL} target="_blank" rel="noopener noreferrer"><ExternalLink size={15} />Open the full map</a>}
+        text="Blocks F, G and I of the SDU main building, with the SITAM labs. Drag to move, scroll or pinch to zoom, pick a floor."
+        stats={[{ label: 'Labs on the map', value: map.data && labs.data ? onMap.size : undefined }]}
+        action={<a className="btn-like map-open" href={SDU_MAP_URL} target="_blank" rel="noopener noreferrer"><ArrowUpRight size={15} />Full SDU navigator</a>}
       />
       <div className="map-layout">
-        <section className="map-frame" aria-label="SDU campus map">
-          {!loaded && <div className="map-loading">Loading the map…</div>}
-          <iframe
-            src={SDU_MAP_URL}
-            title="SDU Campus Navigator"
-            loading="lazy"
-            allow="geolocation; fullscreen"
-            referrerPolicy="no-referrer"
-            onLoad={() => setLoaded(true)}
-          />
+        <section className="map-frame" aria-label="Campus map">
+          {map.error ? <div className="map-loading">{humanError(map.error)}</div>
+            : !map.data ? <div className="map-loading">Loading the map…</div>
+              : <CampusMapView data={map.data} placed={placed} focus={focus} onFocus={setFocus} />}
         </section>
 
         <aside className="map-aside" aria-labelledby="map-labs-title">
@@ -55,18 +55,25 @@ function CampusMap() {
           </label>
           {labs.isLoading ? <p className="small-note">Loading…</p> : list.length ? (
             <ul className="map-labs">
-              {list.map((l) => (
-                <li key={l.id} className={l.slug === focus ? 'is-focus' : undefined}>
-                  <Link to="/labs/$slug" params={{ slug: l.slug }}>
-                    <span className="map-lab-icon" aria-hidden>{l.kind === 'community' ? <Users size={15} /> : <FlaskConical size={15} />}</span>
-                    <span className="map-lab-name">{l.name}</span>
-                    <span className={l.location ? 'map-room' : 'map-room is-none'}>{l.location ? <><MapPin size={12} />{l.location}</> : 'Room not set'}</span>
-                  </Link>
-                </li>
-              ))}
+              {list.map((l) => {
+                const here = onMap.has(l.id);
+                const codes = roomCodes(l.location);
+                return (
+                  <li key={l.id} className={l.slug === focus ? 'is-focus' : undefined}>
+                    <button type="button" disabled={!here} onClick={() => setFocus(l.slug)} title={here ? 'Show on the map' : 'This room is not in blocks F, G or I yet'}>
+                      <span className="map-lab-icon" aria-hidden>{l.kind === 'community' ? <Users size={15} /> : <FlaskConical size={15} />}</span>
+                      <span className="map-lab-name">{l.name}</span>
+                      <span className={here ? 'map-room' : 'map-room is-none'}>
+                        {l.location ? <><MapPin size={12} />{codes.length ? codes.join(', ') : l.location}</> : 'Room not set'}{l.location && !here ? ' · not on the map' : ''}
+                      </span>
+                    </button>
+                    <Link to="/labs/$slug" params={{ slug: l.slug }} className="map-lab-open" aria-label={`Open ${l.name}`}><ArrowUpRight size={15} /></Link>
+                  </li>
+                );
+              })}
             </ul>
           ) : <p className="small-note">Nothing found.</p>}
-          <p className="small-note map-note">Rooms come from each lab’s page. Search the room number on the map to find it.</p>
+          <p className="small-note map-note">Rooms come from each lab’s page (Location). Write the room code there, e.g. F104 or G107/1, and the lab appears on the map.</p>
         </aside>
       </div>
     </main>
