@@ -155,7 +155,7 @@ export function LabPage({ lab, onEdit, onTeam }: { lab: Lab; onEdit: () => void;
             <dl className="lab-facts">
               {lab.founders.length > 0 && <div><dt>Founder{lab.founders.length > 1 ? 's' : ''}</dt><dd>{lab.founders.join(', ')}</dd></div>}
               {lab.year_founded && <div><dt>Founded</dt><dd>{lab.year_founded}</dd></div>}
-              {lab.location && <div><dt>Location</dt><dd><MapPin size={13} />{lab.location}</dd></div>}
+              {lab.location && <div><dt>Location</dt><dd><MapPin size={13} />{lab.location} <Link to="/map" search={{ lab: lab.slug }} className="lab-map-link">On the campus map</Link></dd></div>}
               {lab.direction && <div><dt>Direction</dt><dd>{lab.direction}</dd></div>}
               {lab.website && <div><dt>Website</dt><dd><a href={lab.website} target="_blank" rel="noopener noreferrer">{lab.website.replace(/^https?:\/\//, '').replace(/\/$/, '')}</a></dd></div>}
               {lab.contact_email && <div><dt>Contact</dt><dd><a href={gmailCompose(lab.contact_email)} target="_blank" rel="noopener noreferrer"><Mail size={13} className="inline" /> {lab.contact_email}</a></dd></div>}

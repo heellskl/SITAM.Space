@@ -10,21 +10,23 @@
 
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
+import { Route as AcademicPlanRouteImport } from './routes/academic-plan'
 import { Route as AdminRouteImport } from './routes/admin'
-import { Route as DashboardRouteImport } from './routes/dashboard'
 import { Route as AskRouteImport } from './routes/ask'
-import { Route as FaqRouteImport } from './routes/faq'
-import { Route as StartupsRouteImport } from './routes/startups'
 import { Route as AwardsRouteImport } from './routes/awards'
+import { Route as DashboardRouteImport } from './routes/dashboard'
+import { Route as FaqRouteImport } from './routes/faq'
 import { Route as HomeRouteImport } from './routes/home'
 import { Route as LoginRouteImport } from './routes/login'
 import { Route as ManageRouteImport } from './routes/manage'
+import { Route as MapRouteImport } from './routes/map'
 import { Route as OpportunitiesRouteImport } from './routes/opportunities'
 import { Route as PartnersRouteImport } from './routes/partners'
 import { Route as ProfileRouteImport } from './routes/profile'
 import { Route as ProjectsRouteImport } from './routes/projects'
 import { Route as PublicationsRouteImport } from './routes/publications'
 import { Route as RegisterRouteImport } from './routes/register'
+import { Route as StartupsRouteImport } from './routes/startups'
 import { Route as CheckinCodeRouteImport } from './routes/checkin.$code'
 import { Route as EventsIndexRouteImport } from './routes/events.index'
 import { Route as EventsEventIdRouteImport } from './routes/events.$eventId'
@@ -39,14 +41,14 @@ const IndexRoute = IndexRouteImport.update({
   path: '/',
   getParentRoute: () => rootRouteImport,
 } as any)
+const AcademicPlanRoute = AcademicPlanRouteImport.update({
+  id: '/academic-plan',
+  path: '/academic-plan',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const AdminRoute = AdminRouteImport.update({
   id: '/admin',
   path: '/admin',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const DashboardRoute = DashboardRouteImport.update({
-  id: '/dashboard',
-  path: '/dashboard',
   getParentRoute: () => rootRouteImport,
 } as any)
 const AskRoute = AskRouteImport.update({
@@ -54,20 +56,19 @@ const AskRoute = AskRouteImport.update({
   path: '/ask',
   getParentRoute: () => rootRouteImport,
 } as any)
-const FaqRoute = FaqRouteImport.update({
-  id: '/faq',
-  path: '/faq',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const StartupsRoute = StartupsRouteImport.update({
-  id: '/startups',
-  path: '/startups',
-  getParentRoute: () => rootRouteImport,
-} as any)
-
 const AwardsRoute = AwardsRouteImport.update({
   id: '/awards',
   path: '/awards',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const DashboardRoute = DashboardRouteImport.update({
+  id: '/dashboard',
+  path: '/dashboard',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const FaqRoute = FaqRouteImport.update({
+  id: '/faq',
+  path: '/faq',
   getParentRoute: () => rootRouteImport,
 } as any)
 const HomeRoute = HomeRouteImport.update({
@@ -83,6 +84,11 @@ const LoginRoute = LoginRouteImport.update({
 const ManageRoute = ManageRouteImport.update({
   id: '/manage',
   path: '/manage',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const MapRoute = MapRouteImport.update({
+  id: '/map',
+  path: '/map',
   getParentRoute: () => rootRouteImport,
 } as any)
 const OpportunitiesRoute = OpportunitiesRouteImport.update({
@@ -113,6 +119,11 @@ const PublicationsRoute = PublicationsRouteImport.update({
 const RegisterRoute = RegisterRouteImport.update({
   id: '/register',
   path: '/register',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const StartupsRoute = StartupsRouteImport.update({
+  id: '/startups',
+  path: '/startups',
   getParentRoute: () => rootRouteImport,
 } as any)
 const CheckinCodeRoute = CheckinCodeRouteImport.update({
@@ -158,21 +169,23 @@ const ResearchUsernameRoute = ResearchUsernameRouteImport.update({
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
+  '/academic-plan': typeof AcademicPlanRoute
   '/admin': typeof AdminRoute
-  '/dashboard': typeof DashboardRoute
   '/ask': typeof AskRoute
-  '/faq': typeof FaqRoute
-  '/startups': typeof StartupsRoute
   '/awards': typeof AwardsRoute
+  '/dashboard': typeof DashboardRoute
+  '/faq': typeof FaqRoute
   '/home': typeof HomeRoute
   '/login': typeof LoginRoute
   '/manage': typeof ManageRoute
+  '/map': typeof MapRoute
   '/opportunities': typeof OpportunitiesRoute
   '/partners': typeof PartnersRoute
   '/profile': typeof ProfileRoute
   '/projects': typeof ProjectsRoute
   '/publications': typeof PublicationsRoute
   '/register': typeof RegisterRoute
+  '/startups': typeof StartupsRoute
   '/checkin/$code': typeof CheckinCodeRoute
   '/events/$eventId': typeof EventsEventIdRoute
   '/labs/$slug': typeof LabsSlugRoute
@@ -184,21 +197,23 @@ export interface FileRoutesByFullPath {
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
+  '/academic-plan': typeof AcademicPlanRoute
   '/admin': typeof AdminRoute
-  '/dashboard': typeof DashboardRoute
   '/ask': typeof AskRoute
-  '/faq': typeof FaqRoute
-  '/startups': typeof StartupsRoute
   '/awards': typeof AwardsRoute
+  '/dashboard': typeof DashboardRoute
+  '/faq': typeof FaqRoute
   '/home': typeof HomeRoute
   '/login': typeof LoginRoute
   '/manage': typeof ManageRoute
+  '/map': typeof MapRoute
   '/opportunities': typeof OpportunitiesRoute
   '/partners': typeof PartnersRoute
   '/profile': typeof ProfileRoute
   '/projects': typeof ProjectsRoute
   '/publications': typeof PublicationsRoute
   '/register': typeof RegisterRoute
+  '/startups': typeof StartupsRoute
   '/checkin/$code': typeof CheckinCodeRoute
   '/events/$eventId': typeof EventsEventIdRoute
   '/labs/$slug': typeof LabsSlugRoute
@@ -211,21 +226,23 @@ export interface FileRoutesByTo {
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
+  '/academic-plan': typeof AcademicPlanRoute
   '/admin': typeof AdminRoute
-  '/dashboard': typeof DashboardRoute
   '/ask': typeof AskRoute
-  '/faq': typeof FaqRoute
-  '/startups': typeof StartupsRoute
   '/awards': typeof AwardsRoute
+  '/dashboard': typeof DashboardRoute
+  '/faq': typeof FaqRoute
   '/home': typeof HomeRoute
   '/login': typeof LoginRoute
   '/manage': typeof ManageRoute
+  '/map': typeof MapRoute
   '/opportunities': typeof OpportunitiesRoute
   '/partners': typeof PartnersRoute
   '/profile': typeof ProfileRoute
   '/projects': typeof ProjectsRoute
   '/publications': typeof PublicationsRoute
   '/register': typeof RegisterRoute
+  '/startups': typeof StartupsRoute
   '/checkin/$code': typeof CheckinCodeRoute
   '/events/$eventId': typeof EventsEventIdRoute
   '/labs/$slug': typeof LabsSlugRoute
@@ -239,21 +256,23 @@ export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
   fullPaths:
     | '/'
+    | '/academic-plan'
     | '/admin'
-    | '/dashboard'
     | '/ask'
-    | '/faq'
-    | '/startups'
     | '/awards'
+    | '/dashboard'
+    | '/faq'
     | '/home'
     | '/login'
     | '/manage'
+    | '/map'
     | '/opportunities'
     | '/partners'
     | '/profile'
     | '/projects'
     | '/publications'
     | '/register'
+    | '/startups'
     | '/checkin/$code'
     | '/events/$eventId'
     | '/labs/$slug'
@@ -265,21 +284,23 @@ export interface FileRouteTypes {
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
+    | '/academic-plan'
     | '/admin'
-    | '/dashboard'
     | '/ask'
-    | '/faq'
-    | '/startups'
     | '/awards'
+    | '/dashboard'
+    | '/faq'
     | '/home'
     | '/login'
     | '/manage'
+    | '/map'
     | '/opportunities'
     | '/partners'
     | '/profile'
     | '/projects'
     | '/publications'
     | '/register'
+    | '/startups'
     | '/checkin/$code'
     | '/events/$eventId'
     | '/labs/$slug'
@@ -291,21 +312,23 @@ export interface FileRouteTypes {
   id:
     | '__root__'
     | '/'
+    | '/academic-plan'
     | '/admin'
-    | '/dashboard'
     | '/ask'
-    | '/faq'
-    | '/startups'
     | '/awards'
+    | '/dashboard'
+    | '/faq'
     | '/home'
     | '/login'
     | '/manage'
+    | '/map'
     | '/opportunities'
     | '/partners'
     | '/profile'
     | '/projects'
     | '/publications'
     | '/register'
+    | '/startups'
     | '/checkin/$code'
     | '/events/$eventId'
     | '/labs/$slug'
@@ -318,21 +341,23 @@ export interface FileRouteTypes {
 }
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
+  AcademicPlanRoute: typeof AcademicPlanRoute
   AdminRoute: typeof AdminRoute
-  DashboardRoute: typeof DashboardRoute
   AskRoute: typeof AskRoute
-  FaqRoute: typeof FaqRoute
-  StartupsRoute: typeof StartupsRoute
   AwardsRoute: typeof AwardsRoute
+  DashboardRoute: typeof DashboardRoute
+  FaqRoute: typeof FaqRoute
   HomeRoute: typeof HomeRoute
   LoginRoute: typeof LoginRoute
   ManageRoute: typeof ManageRoute
+  MapRoute: typeof MapRoute
   OpportunitiesRoute: typeof OpportunitiesRoute
   PartnersRoute: typeof PartnersRoute
   ProfileRoute: typeof ProfileRoute
   ProjectsRoute: typeof ProjectsRoute
   PublicationsRoute: typeof PublicationsRoute
   RegisterRoute: typeof RegisterRoute
+  StartupsRoute: typeof StartupsRoute
   CheckinCodeRoute: typeof CheckinCodeRoute
   EventsEventIdRoute: typeof EventsEventIdRoute
   LabsSlugRoute: typeof LabsSlugRoute
@@ -352,18 +377,18 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof IndexRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/academic-plan': {
+      id: '/academic-plan'
+      path: '/academic-plan'
+      fullPath: '/academic-plan'
+      preLoaderRoute: typeof AcademicPlanRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/admin': {
       id: '/admin'
       path: '/admin'
       fullPath: '/admin'
       preLoaderRoute: typeof AdminRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/dashboard': {
-      id: '/dashboard'
-      path: '/dashboard'
-      fullPath: '/dashboard'
-      preLoaderRoute: typeof DashboardRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/ask': {
@@ -373,25 +398,25 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AskRouteImport
       parentRoute: typeof rootRouteImport
     }
-    '/faq': {
-      id: '/faq'
-      path: '/faq'
-      fullPath: '/faq'
-      preLoaderRoute: typeof FaqRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/startups': {
-      id: '/startups'
-      path: '/startups'
-      fullPath: '/startups'
-      preLoaderRoute: typeof StartupsRouteImport
-      parentRoute: typeof rootRouteImport
-    }
     '/awards': {
       id: '/awards'
       path: '/awards'
       fullPath: '/awards'
       preLoaderRoute: typeof AwardsRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/dashboard': {
+      id: '/dashboard'
+      path: '/dashboard'
+      fullPath: '/dashboard'
+      preLoaderRoute: typeof DashboardRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/faq': {
+      id: '/faq'
+      path: '/faq'
+      fullPath: '/faq'
+      preLoaderRoute: typeof FaqRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/home': {
@@ -413,6 +438,13 @@ declare module '@tanstack/react-router' {
       path: '/manage'
       fullPath: '/manage'
       preLoaderRoute: typeof ManageRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/map': {
+      id: '/map'
+      path: '/map'
+      fullPath: '/map'
+      preLoaderRoute: typeof MapRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/opportunities': {
@@ -455,6 +487,13 @@ declare module '@tanstack/react-router' {
       path: '/register'
       fullPath: '/register'
       preLoaderRoute: typeof RegisterRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/startups': {
+      id: '/startups'
+      path: '/startups'
+      fullPath: '/startups'
+      preLoaderRoute: typeof StartupsRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/checkin/$code': {
@@ -518,21 +557,23 @@ declare module '@tanstack/react-router' {
 
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
+  AcademicPlanRoute: AcademicPlanRoute,
   AdminRoute: AdminRoute,
-  DashboardRoute: DashboardRoute,
   AskRoute: AskRoute,
-  FaqRoute: FaqRoute,
-  StartupsRoute: StartupsRoute,
   AwardsRoute: AwardsRoute,
+  DashboardRoute: DashboardRoute,
+  FaqRoute: FaqRoute,
   HomeRoute: HomeRoute,
   LoginRoute: LoginRoute,
   ManageRoute: ManageRoute,
+  MapRoute: MapRoute,
   OpportunitiesRoute: OpportunitiesRoute,
   PartnersRoute: PartnersRoute,
   ProfileRoute: ProfileRoute,
   ProjectsRoute: ProjectsRoute,
   PublicationsRoute: PublicationsRoute,
   RegisterRoute: RegisterRoute,
+  StartupsRoute: StartupsRoute,
   CheckinCodeRoute: CheckinCodeRoute,
   EventsEventIdRoute: EventsEventIdRoute,
   LabsSlugRoute: LabsSlugRoute,
