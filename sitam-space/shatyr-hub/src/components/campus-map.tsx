@@ -7,7 +7,7 @@
 import { Link } from '@tanstack/react-router';
 import { useQuery } from '@tanstack/react-query';
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { ArrowRight, ArrowUpRight, DoorOpen, X } from 'lucide-react';
+import { ArrowUpDown, ArrowUpRight, Car, DoorOpen, Footprints, X, type LucideIcon } from 'lucide-react';
 import type { Lab } from '@/lib/api';
 
 type Poi = { id: string; n: string | null; num: string | null; a: string[]; t: string; b: string; x: number; y: number; area: number; z?: string };
@@ -38,7 +38,13 @@ const TECHNO_NAMES: [RegExp, string][] = [
   [/Лаборатория МКМ/i, 'MCM Lab'],
 ];
 const technoName = (p: Poi) => TECHNO_NAMES.find(([re]) => re.test(p.n ?? ''))?.[1] ?? p.n ?? p.num ?? 'Technopark space';
-const ENTRANCE_SHORT: Record<string, string> = { 'Entrance 1 · stairs': 'Stairs', 'Entrance 2 · lift': 'Lift', 'Entrance 3 · basement drive-in': 'Basement drive-in', 'Entrance corridor': 'Entrance corridor' };
+const ENTRANCE_INFO: Record<string, { name: string; hint: string; icon: LucideIcon }> = {
+  'Entrance 1 · stairs': { name: 'Stairs', hint: 'Down the stairs from the street', icon: Footprints },
+  'Entrance 2 · lift': { name: 'Lift', hint: 'By lift from the floors above', icon: ArrowUpDown },
+  'Entrance 3 · basement drive-in': { name: 'Drive-in', hint: 'Basement drive-in for deliveries', icon: Car },
+  'Entrance corridor': { name: 'Corridor', hint: 'From the main corridor of the building', icon: DoorOpen },
+};
+const entranceInfo = (n: string) => ENTRANCE_INFO[n] ?? { name: n, hint: '', icon: DoorOpen };
 const BLOCK_ORDER = ['I', 'G', 'F'];
 const FLOOR_LABEL: Record<string, string> = { '0': 'Ground floor', '1': 'Floor 1', '2': 'Floor 2', '3': 'Floor 3', '4': 'Floor 4' };
 const FLOOR_SHORT: Record<string, string> = { '0': 'Ground', '1': '1', '2': '2', '3': '3', '4': '4' };
@@ -133,7 +139,7 @@ function BlockPanel({ id, F, floorName, entries, techno, focus, picked, onPick, 
       {hasTechno && (
         <div className="bmap-techno">
           <strong>SDU Technopark</strong>
-          <span>The basement (ground floor) of block F: workshops, a CNC machine, an electronics zone and labs.{isEntranceBlock ? ' Come in by the stairs, the lift or the basement drive-in (green numbers).' : ''}</span>
+          <span>The basement (ground floor) of block F: workshops, a CNC machine, an electronics zone and labs.{isEntranceBlock ? ' Come in by the stairs, the lift or the basement drive-in (green pins).' : ''}</span>
         </div>
       )}
       <svg className="bmap-svg" viewBox={`${x} ${y} ${w} ${h}`} style={{ aspectRatio: `${w} / ${h}` }} role="img" aria-label={`Plan of block ${id}`}>
@@ -175,14 +181,19 @@ function BlockPanel({ id, F, floorName, entries, techno, focus, picked, onPick, 
           {/* entrances (ground floor): numbered */}
           {isEntranceBlock && F.entrances.map((e, i) => (
             <g key={e.id} className="b-entrance" transform={`translate(${e.x} ${e.y})`}>
-              <title>{e.n}</title>
-              <circle r={u * 2.8} style={{ strokeWidth: u * 0.6 }} />
-              <text fontSize={u * 3.2} dy={u * 1.1}>{i + 1}</text>
+              <title>{`${i + 1}. ${entranceInfo(e.n).name}`}</title>
+              <path d={`M0 ${u * 0.6} C ${-u * 1.6} ${-u * 1.4} ${-u * 3.4} ${-u * 2.6} ${-u * 3.4} ${-u * 5} A ${u * 3.4} ${u * 3.4} 0 1 1 ${u * 3.4} ${-u * 5} C ${u * 3.4} ${-u * 2.6} ${u * 1.6} ${-u * 1.4} 0 ${u * 0.6} Z`} style={{ strokeWidth: u * 0.5 }} />
+              <text y={-u * 5} fontSize={u * 3.4} dy={u * 1.2}>{i + 1}</text>
             </g>
           ))}
         </g>
       </svg>
-      {showMain && <p className="bmap-exit"><ArrowRight size={13} />Main entrance: blocks A–C, further to the right</p>}
+      {showMain && (
+        <div className="bmap-main-exit">
+          <DoorOpen size={20} aria-hidden />
+          <span><strong>Main entrance &amp; exit</strong><small>Blocks A–C · follow the main corridor to the right of block F</small></span>
+        </div>
+      )}
       {entries.length > 0 && (
         <ol className="bmap-list">
           {hasTechno && <li className="bmap-list-h">SITAM labs</li>}
@@ -213,12 +224,19 @@ function BlockPanel({ id, F, floorName, entries, techno, focus, picked, onPick, 
       )}
       {isEntranceBlock && F.entrances.length > 0 && (
         <div className="bmap-sub">
-          <h4>Entrances</h4>
-          <ol className="bmap-list is-entrance">
-            {F.entrances.map((e, i) => (
-              <li key={e.id}><span className="bmap-no is-entrance">{i + 1}</span><span className="bmap-labs"><span>{ENTRANCE_SHORT[e.n] ?? e.n}</span></span><span /></li>
-            ))}
-          </ol>
+          <h4>Ways in</h4>
+          <ul className="bmap-exits">
+            {F.entrances.map((e, i) => {
+              const info = entranceInfo(e.n); const Icon = info.icon;
+              return (
+                <li key={e.id}>
+                  <span className="bmap-exit-no">{i + 1}</span>
+                  <Icon size={17} aria-hidden />
+                  <span><strong>{info.name}</strong>{info.hint && <small>{info.hint}</small>}</span>
+                </li>
+              );
+            })}
+          </ul>
         </div>
       )}
       {inPanel && !pickedEntry && pickedPoi && (
@@ -244,7 +262,7 @@ function Overview({ data, F, blocks, counts, onBlock }: { data: MapData; F: Floo
   const [bx, by, bw, bh] = F.box;
   const u = bw / 100;
   return (
-    <svg className="omap" viewBox={`${bx - u * 2} ${by} ${bw + u * 14} ${bh}`} role="img" aria-label="Where the blocks are on this floor">
+    <svg className="omap" viewBox={`${bx - u * 2} ${by} ${bw + u * 18} ${bh}`} role="img" aria-label="Where the blocks are on this floor">
       <path d={F.plate} className="o-plate" fillRule="evenodd" style={{ strokeWidth: u * 0.25 }} />
       {blocks.map((b) => {
         const [x, y, w, h] = F.blocks[b]!;
@@ -256,8 +274,10 @@ function Overview({ data, F, blocks, counts, onBlock }: { data: MapData; F: Floo
         );
       })}
       {data.blocks.filter((b) => b.dim).map((b) => <text key={b.id} x={b.x} y={b.y} className="o-dim" fontSize={u * 3}>{b.id}</text>)}
-      <g className="o-exit" transform={`translate(${bx + bw + u * 2} ${by + bh * 0.42})`}>
-        <path d={`M0 0h${u * 8}M${u * 6} ${-u * 2}l${u * 2} ${u * 2}-${u * 2} ${u * 2}`} style={{ strokeWidth: u * 0.7 }} />
+      <g className="o-exit" transform={`translate(${bx + bw - u * 4} ${by + bh * 0.42}) scale(1.6)`}>
+        <rect x={0} y={-u * 3.2} width={u * 11} height={u * 6.4} rx={u * 3.2} />
+        <path d={`M${u * 2.2} 0h${u * 6}M${u * 6.2} ${-u * 1.8}l${u * 2} ${u * 1.8}-${u * 2} ${u * 1.8}`} style={{ strokeWidth: u * 0.7 }} />
+        <text x={u * 5.5} y={u * 7} fontSize={u * 2.8}>Exit A–C</text>
       </g>
     </svg>
   );
@@ -329,9 +349,8 @@ export function CampusMapView({ data, placed, focus, onFocus }: { data: MapData;
         ))}
       </div>
       {floor === '0' && (
-        <p className="cmap-note"><DoorOpen size={14} />The Technopark is the basement of block F. Green numbers on the plan are the entrances.</p>
+        <p className="cmap-note"><DoorOpen size={14} />The Technopark is the basement of block F. Green pins on the plan are the ways in.</p>
       )}
-      <p className="cmap-credit">Floor plans: SDU Map by Adilet Batyrbayev.</p>
     </div>
   );
 }
