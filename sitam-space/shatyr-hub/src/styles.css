@@ -2932,7 +2932,7 @@ html.dark .aw-cat.cat-project { color: #c4a8ff; } html.dark .aw-cat.cat-news { c
 .map-labs li > button { flex: 1; min-width: 0; display: grid; grid-template-columns: 28px minmax(0, 1fr); grid-template-rows: auto auto; column-gap: 8px; padding: 8px 10px; border: 0; border-radius: 10px; background: none; color: inherit; text-align: left; cursor: pointer; font: inherit; }
 .map-labs li > button:hover:not(:disabled) { background: var(--muted); }
 .map-labs li > button:disabled { cursor: default; opacity: .72; }
-.map-labs li.is-focus > button { background: color-mix(in oklab, #d9701e 12%, transparent); box-shadow: inset 0 0 0 1px color-mix(in oklab, #d9701e 45%, transparent); }
+.map-labs li.is-focus > button { background: color-mix(in oklab, #f08a3c 12%, transparent); box-shadow: inset 0 0 0 1px color-mix(in oklab, #f08a3c 45%, transparent); }
 .map-lab-open { flex: none; width: 32px; height: 32px; display: grid; place-items: center; border-radius: 8px; color: var(--muted-foreground); }
 .map-lab-open:hover { background: var(--muted); color: var(--foreground); }
 .map-lab-icon { grid-row: span 2; width: 28px; height: 28px; border-radius: 8px; display: grid; place-items: center; background: var(--muted); color: var(--muted-foreground); }
@@ -2942,54 +2942,68 @@ html.dark .aw-cat.cat-project { color: #c4a8ff; } html.dark .aw-cat.cat-news { c
 .map-note { margin: 0; }
 .lab-map-link { margin-left: 8px; font-size: 12.5px; font-weight: 600; color: inherit; text-decoration: underline; text-underline-offset: 3px; }
 
-/* map canvas */
-.cmap { --m-bg: #eef2f7; --m-plate: #fbfbfd; --m-plate-line: #c1c5d4; --m-corr: #eef1f7; --m-room: #dfe7f5; --m-room-line: #9fb1d0; --m-service: #eceef3;
-  --m-lab: #e5dcfb; --m-lab-line: #9b86d6; --m-sitam: #ffd9b8; --m-sitam-line: #d9701e; --m-wall: #3f4566; --m-stairs: #a3a8be; --m-text: #2d3356; --m-block: #d9701e;
-  position: absolute; inset: 0; display: flex; flex-direction: column; background: var(--m-bg); }
-html.dark .cmap { --m-bg: #0d1a2e; --m-plate: #16253d; --m-plate-line: #2c3d5c; --m-corr: #132136; --m-room: #1f3352; --m-room-line: #3a5683; --m-service: #18263d;
-  --m-lab: #33295a; --m-lab-line: #8c78d8; --m-sitam: #5a3417; --m-sitam-line: #f5a04e; --m-wall: #93a4c6; --m-stairs: #4d5f82; --m-text: #d8e2f3; --m-block: #f5a04e; }
+/* map canvas (v35.2: clean 3D view) */
+.cmap { --m-bg: #f3f6fa; --m-plate: #ffffff; --m-plate-line: #b9c3d6; --m-room: #eef2f8; --m-room-line: #dde3ee; --m-text: #4a5676; --m-block: #0a1930;
+  --k-lab: #f08a3c; --k-lab-side: #b8571a; --k-technopark: #2bb3a3; --k-technopark-side: #1a7d72; --k-halyk: #1fa463; --k-halyk-side: #127046; --k-huawei: #e0393e; --k-huawei-side: #9e1d22;
+  --m-entrance: #16a34a; position: absolute; inset: 0; display: flex; flex-direction: column; background: radial-gradient(ellipse at 50% 40%, #fbfcfe 0%, var(--m-bg) 70%); }
+html.dark .cmap { --m-bg: #0b1526; --m-plate: #14223a; --m-plate-line: #33476b; --m-room: #1a2b47; --m-room-line: #22365a; --m-text: #a9b8d4; --m-block: #e6edf9;
+  --k-lab-side: #8a3f10; --k-technopark-side: #136058; --k-halyk-side: #0d5434; --k-huawei-side: #7a1418; background: radial-gradient(ellipse at 50% 40%, #12203a 0%, var(--m-bg) 70%); }
 .cmap-bar { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; padding: 10px 12px; border-bottom: 1px solid var(--border); background: var(--card); }
 .cmap-floors { display: flex; gap: 6px; flex-wrap: wrap; }
 .cmap-floors button { position: relative; height: 34px; min-width: 40px; padding: 0 12px; border-radius: 999px; border: 1px solid var(--border); background: var(--card); color: var(--foreground); font-size: 13px; font-weight: 600; cursor: pointer; }
 .cmap-floors button.is-on { background: var(--btn-bg); color: var(--btn-fg); border-color: var(--btn-bg); }
-.cmap-count { position: absolute; top: -6px; right: -6px; min-width: 18px; height: 18px; padding: 0 4px; border-radius: 999px; background: #d9701e; color: #fff; font-size: 10.5px; line-height: 18px; text-align: center; }
-.cmap-legend { display: flex; gap: 12px; font-size: 12px; color: var(--muted-foreground); }
+.cmap-count { position: absolute; top: -6px; right: -6px; min-width: 18px; height: 18px; padding: 0 4px; border-radius: 999px; background: var(--k-lab); color: #fff; font-size: 10.5px; line-height: 18px; text-align: center; }
+.cmap-legend { display: flex; gap: 12px; flex-wrap: wrap; font-size: 12px; color: var(--muted-foreground); }
 .cmap-legend span { display: inline-flex; align-items: center; gap: 5px; }
 .cmap-legend i { width: 12px; height: 12px; border-radius: 3px; display: inline-block; }
-.cmap-legend .lg-sitam { background: var(--m-sitam); box-shadow: inset 0 0 0 1.5px var(--m-sitam-line); }
-.cmap-legend .lg-lab { background: var(--m-lab); box-shadow: inset 0 0 0 1.5px var(--m-lab-line); }
-.cmap-legend .lg-room { background: var(--m-room); box-shadow: inset 0 0 0 1.5px var(--m-room-line); }
-@media (max-width: 560px) { .cmap-legend { display: none; } }
+.cmap-legend .lg-lab { background: var(--k-lab); } .cmap-legend .lg-technopark { background: var(--k-technopark); }
+.cmap-legend .lg-halyk { background: var(--k-halyk); } .cmap-legend .lg-huawei { background: var(--k-huawei); }
+.cmap-legend .lg-room { background: var(--m-room); box-shadow: inset 0 0 0 1px var(--m-plate-line); }
+.cmap-legend .lg-entrance { background: var(--m-entrance); border-radius: 50%; }
+@media (max-width: 720px) { .cmap-legend { gap: 8px; font-size: 11px; } }
 .cmap-stage { position: relative; flex: 1; min-height: 0; }
 .cmap-svg { display: block; width: 100%; height: 100%; touch-action: none; cursor: grab; user-select: none; }
 .cmap-svg:active { cursor: grabbing; }
-.cmap .m-plate { fill: var(--m-plate); stroke: var(--m-plate-line); stroke-width: 1.2; }
-.cmap .m-corr { fill: var(--m-corr); }
-.cmap .m-room { fill: var(--m-room); stroke: var(--m-room-line); cursor: pointer; transition: fill .15s; }
-.cmap .m-room:hover { fill: color-mix(in oklab, var(--m-room) 70%, var(--m-room-line)); }
-.cmap .m-room.is-service { fill: var(--m-service); }
-.cmap .m-room.is-lab { fill: var(--m-lab); stroke: var(--m-lab-line); }
-.cmap .m-room.is-sitam { fill: var(--m-sitam); stroke: var(--m-sitam-line); }
-.cmap .m-room.is-picked { fill: color-mix(in oklab, var(--m-sitam-line) 45%, var(--m-plate)); stroke: var(--m-sitam-line); }
-.cmap .m-stairs { fill: none; stroke: var(--m-stairs); pointer-events: none; }
-.cmap .m-walls { fill: var(--m-wall); pointer-events: none; }
-.cmap .m-num { fill: var(--m-text); text-anchor: middle; dominant-baseline: middle; font-family: var(--font-ui, sans-serif); font-weight: 600; pointer-events: none; opacity: .85; }
-.cmap .m-block { fill: var(--m-block); text-anchor: middle; dominant-baseline: middle; font-family: var(--font-ui, sans-serif); font-weight: 800; pointer-events: none; opacity: .9; }
-.cmap .m-block.is-dim { fill: var(--m-text); opacity: .3; }
+.cmap .m-plate { fill: var(--m-plate); stroke: var(--m-plate-line); stroke-linejoin: round; }
+.cmap .m-room { fill: var(--m-room); stroke: var(--m-room-line); stroke-linejoin: round; cursor: pointer; transition: fill .15s; }
+.cmap .m-room:hover { fill: color-mix(in oklab, var(--m-room) 75%, var(--m-plate-line)); }
+.cmap .m-room.is-picked { fill: color-mix(in oklab, var(--m-room) 55%, var(--m-plate-line)); }
+.cmap .m-side { stroke: none; }
+.cmap .m-side.k-lab { fill: var(--k-lab-side); } .cmap .m-side.k-technopark { fill: var(--k-technopark-side); }
+.cmap .m-side.k-halyk { fill: var(--k-halyk-side); } .cmap .m-side.k-huawei { fill: var(--k-huawei-side); }
+.cmap .m-top { stroke: rgba(255,255,255,.75); stroke-linejoin: round; cursor: pointer; transition: filter .15s; }
+.cmap .m-top:hover, .cmap .m-top.is-picked { filter: brightness(1.08) saturate(1.1); }
+.cmap .m-top.k-lab { fill: var(--k-lab); } .cmap .m-top.k-technopark { fill: var(--k-technopark); }
+.cmap .m-top.k-halyk { fill: var(--k-halyk); } .cmap .m-top.k-huawei { fill: var(--k-huawei); }
+.cmap .m-block { fill: var(--m-block); text-anchor: middle; font-family: var(--font-ui, sans-serif); font-weight: 800; letter-spacing: .04em; pointer-events: none; opacity: .55; }
+.cmap .m-block.is-dim { opacity: .18; }
+.cmap .m-num { fill: var(--m-text); text-anchor: middle; dominant-baseline: middle; font-family: var(--font-ui, sans-serif); font-weight: 600; pointer-events: none; opacity: .6; }
+.cmap .m-pin, .cmap .m-zone, .cmap .m-entrance, .cmap .m-main-entrance { font-family: var(--font-ui, sans-serif); }
 .cmap .m-pin { cursor: pointer; }
-.cmap .m-pin circle { fill: #d9701e; stroke: #fff; stroke-width: 2; filter: drop-shadow(0 2px 3px rgba(0,0,0,.25)); }
-.cmap .m-pin.is-focus circle { fill: #b45309; stroke-width: 3; }
-.cmap .m-pin-icon { fill: none; stroke: #fff; stroke-width: 1.4; stroke-linecap: round; stroke-linejoin: round; }
-.cmap .m-pin-label { fill: var(--m-text); font-family: var(--font-ui, sans-serif); font-size: 11px; font-weight: 700; text-anchor: middle; paint-order: stroke; stroke: var(--m-plate); stroke-width: 3px; }
+.cmap .m-pin circle { stroke: #fff; stroke-width: 2.5; filter: drop-shadow(0 2px 3px rgba(10,25,48,.3)); }
+.cmap .m-pin.k-lab circle { fill: var(--k-lab); } .cmap .m-pin.k-halyk circle { fill: var(--k-halyk); } .cmap .m-pin.k-huawei circle { fill: var(--k-huawei); }
+.cmap .m-pin.is-focus circle { stroke-width: 3.5; r: 8.5; }
+.cmap .m-pin text, .cmap .m-zone text { text-anchor: middle; font-size: 11.5px; font-weight: 800; fill: var(--m-block); paint-order: stroke; stroke: var(--m-plate); stroke-width: 3.5px; stroke-linejoin: round; pointer-events: none; }
+.cmap .m-zone text { fill: var(--k-technopark-side); font-size: 13px; letter-spacing: .02em; }
+html.dark .cmap .m-zone text { fill: var(--k-technopark); }
+.cmap .m-entrance circle { fill: var(--m-entrance); stroke: #fff; stroke-width: 2; }
+.cmap .m-entrance path { fill: none; stroke: #fff; stroke-width: 1.5; stroke-linecap: round; stroke-linejoin: round; }
+.cmap .m-entrance text { font-size: 11px; font-weight: 700; fill: var(--m-entrance); paint-order: stroke; stroke: var(--m-plate); stroke-width: 3px; }
+.cmap .m-main-entrance rect { fill: var(--m-entrance); }
+.cmap .m-main-entrance text { font-size: 11.5px; font-weight: 700; fill: #fff; }
+.cmap .m-main-entrance path { fill: none; stroke: #fff; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
 .cmap-zoom { position: absolute; right: 12px; top: 12px; display: grid; gap: 6px; }
 .cmap-zoom button { width: 36px; height: 36px; display: grid; place-items: center; border-radius: 10px; border: 1px solid var(--border); background: var(--card); color: var(--foreground); cursor: pointer; box-shadow: 0 4px 12px -6px rgba(10,25,48,.35); }
 .cmap-zoom button:hover { border-color: var(--btn-bg); }
+.cmap-hint { position: absolute; left: 12px; bottom: 12px; margin: 0; display: inline-flex; align-items: center; gap: 6px; max-width: calc(100% - 24px); padding: 7px 12px; border-radius: 999px; background: color-mix(in oklab, var(--card) 88%, transparent); border: 1px solid var(--border); font-size: 12.5px; color: var(--muted-foreground); backdrop-filter: blur(6px); pointer-events: none; }
 .cmap-card { position: absolute; left: 12px; bottom: 12px; max-width: min(320px, calc(100% - 24px)); display: grid; gap: 4px; padding: 12px 36px 12px 14px; border-radius: 12px; border: 1px solid var(--border); background: var(--card); box-shadow: 0 12px 30px -14px rgba(10,25,48,.45); }
 .cmap-card small { font-size: 12px; color: var(--muted-foreground); }
 .cmap-card strong { font-size: 18px; }
 .cmap-card-name { font-size: 13.5px; }
-.cmap-card-lab { display: inline-flex; align-items: center; gap: 4px; width: fit-content; margin-top: 4px; padding: 6px 10px; border-radius: 999px; background: color-mix(in oklab, #d9701e 14%, transparent); color: inherit; font-size: 13px; font-weight: 700; text-decoration: none; }
-.cmap-card-lab:hover { background: color-mix(in oklab, #d9701e 24%, transparent); }
+.cmap-card-lab { display: inline-flex; align-items: center; gap: 4px; width: fit-content; margin-top: 4px; padding: 6px 10px; border-radius: 999px; background: color-mix(in oklab, #f08a3c 16%, transparent); color: inherit; font-size: 13px; font-weight: 700; text-decoration: none; }
+.cmap-card-lab:hover { background: color-mix(in oklab, #f08a3c 26%, transparent); }
 .cmap-card-x { position: absolute; top: 8px; right: 8px; width: 26px; height: 26px; display: grid; place-items: center; border: 0; border-radius: 8px; background: none; color: var(--muted-foreground); cursor: pointer; }
 .cmap-card-x:hover { background: var(--muted); }
 .cmap-credit { margin: 0; padding: 6px 12px; font-size: 11.5px; color: var(--muted-foreground); border-top: 1px solid var(--border); background: var(--card); }
+.cmap-exit { position: absolute; right: 12px; bottom: 12px; display: inline-flex; align-items: center; gap: 6px; padding: 7px 12px; border-radius: 999px; background: var(--m-entrance); color: #fff; font-size: 12.5px; font-weight: 700; box-shadow: 0 6px 16px -8px rgba(22,163,74,.7); pointer-events: none; }
+@media (max-width: 560px) { .cmap-exit { bottom: auto; top: 12px; right: 60px; font-size: 11.5px; } }

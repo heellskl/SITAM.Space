@@ -1,28 +1,41 @@
-// Campus map (v35.1): blocks F, G and I of the SDU main building, drawn from SDU Map's floor plans
+// Campus map (v35.2): blocks F, G and I of the SDU main building, drawn from SDU Map's floor plans
 // (SDU Map by Adilet Batyrbayev, used with permission; data: public/campus/sdu-map.json, built by
-// scripts/build-campus-map.cjs). Pan with drag, zoom with the wheel, pinch or the buttons; floors 0–4.
-// SITAM labs are placed by the room codes in labs.location (F104, G107/1, I03 …).
+// scripts/build-campus-map.cjs). A clean, slightly tilted (3D) view: only our places are coloured and raised —
+// SITAM labs, the Technopark and partner rooms (Halyk Bank, Huawei); every other room is a faint outline.
+// Pan with drag, zoom with the wheel, pinch or the buttons; floors Ground–4; entrances marked.
 import { Link } from '@tanstack/react-router';
 import { useQuery } from '@tanstack/react-query';
 import { useCallback, useEffect, useMemo, useRef, useState, type PointerEvent as RPointerEvent } from 'react';
-import { ArrowUpRight, Maximize2, Minus, Plus, X } from 'lucide-react';
+import { ArrowRight, ArrowUpRight, Box, DoorOpen, Maximize2, Minus, Plus, Square, X } from 'lucide-react';
 import type { Lab } from '@/lib/api';
 
-type Poi = { id: string; n: string | null; num: string | null; a: string[]; t: string; b: string; x: number; y: number; area: number };
-type Floor = { box: [number, number, number, number]; floor: string; walls: string; stairs: string; corridors: string[]; rooms: { id: string; d: string }[]; pois: Poi[] };
-type MapData = { unit: number; floorNames: Record<string, string>; floors: Record<string, Floor>; blocks: { id: string; x: number; y: number; dim: boolean }[] };
+type Poi = { id: string; n: string | null; num: string | null; a: string[]; t: string; b: string; x: number; y: number; area: number; z?: string };
+type Floor = { box: [number, number, number, number]; plate: string; rooms: { id: string; d: string }[]; pois: Poi[]; entrances: { id: string; n: string; x: number; y: number }[] };
+export type MapData = { unit: number; floorNames: Record<string, string>; floors: Record<string, Floor>; blocks: { id: string; x: number; y: number; dim: boolean }[]; mainEntrance?: { x: number; y: number; n: string } };
 type View = { x: number; y: number; k: number };
 
-const FLOOR_SHORT: Record<string, string> = { '0': 'Ground', '1': '1', '2': '2', '3': '3', '4': '4' };
-const TYPE_LABEL: Record<string, string> = {
-  room: 'Classroom', aud: 'Auditorium', lab: 'Laboratory', office: 'Office', storage: 'Storage', tech: 'Technical room', wc: 'WC',
-  food: 'Food', study: 'Study space', library: 'Library', hall: 'Hall', med: 'Medical', print: 'Print', entrance: 'Entrance',
+/** Kinds of places drawn in colour. Everything else is a faint room. */
+export type PlaceKind = 'lab' | 'technopark' | 'halyk' | 'huawei';
+export const PLACE_KINDS: { id: PlaceKind | 'room'; label: string }[] = [
+  { id: 'lab', label: 'SITAM labs' }, { id: 'technopark', label: 'Technopark' }, { id: 'halyk', label: 'Halyk Bank' }, { id: 'huawei', label: 'Huawei' }, { id: 'room', label: 'Room' },
+];
+/** Partner rooms (room codes as on the plan, e.g. 'G108'). Fill in when the rooms are known. */
+export const PARTNER_ROOMS: Record<'halyk' | 'huawei', { name: string; rooms: string[] }> = {
+  halyk: { name: 'Halyk Bank', rooms: [] },
+  huawei: { name: 'Huawei', rooms: [] },
 };
 /** Rooms of labs whose page does not give a code the map knows (typos, "SDU Technopark"…). */
 const ROOM_HINTS: Record<string, string[]> = {
   'multimedia-3d-lab-1109': ['I109'],
   'data-analytics-lab': ['F05/1'],
 };
+const FLOOR_SHORT: Record<string, string> = { '0': 'Ground', '1': '1', '2': '2', '3': '3', '4': '4' };
+const TYPE_LABEL: Record<string, string> = {
+  room: 'Classroom', aud: 'Auditorium', lab: 'Laboratory', office: 'Office', storage: 'Storage', tech: 'Technical room', wc: 'WC',
+  food: 'Food', study: 'Study space', library: 'Library', hall: 'Hall', med: 'Medical', print: 'Print',
+};
+const TILT = 0.58;       // vertical squash of the 3D view
+const LIFT = 2.6;        // height of a raised room, map units
 
 const norm = (c: string) => c.toUpperCase().replace(/\s+/g, '').replace('-', '/');
 /** Room codes in a lab location: "Room F104", "I-03/1", "G107/1, I105" → F104, I03/1, G107/1, I105. */
@@ -32,30 +45,33 @@ export function roomCodes(location: string | null | undefined): string[] {
   return [...new Set(out)];
 }
 
-type Placed = { lab: Lab; code: string; floor: string; poi: Poi };
+export type Placed = { lab: Lab; code: string; floor: string; poi: Poi };
 
 export function useCampusMap() {
   return useQuery({
-    queryKey: ['campus-map'], staleTime: Infinity,
-    queryFn: async () => { const r = await fetch('/campus/sdu-map.json'); if (!r.ok) throw new Error('The campus map could not be loaded.'); return (await r.json()) as MapData; },
+    queryKey: ['campus-map', 2], staleTime: Infinity,
+    queryFn: async () => { const r = await fetch('/campus/sdu-map.json?v=2'); if (!r.ok) throw new Error('The campus map could not be loaded.'); return (await r.json()) as MapData; },
   });
 }
+
+function roomIndex(data: MapData) {
+  const idx = new Map<string, { floor: string; poi: Poi }>();
+  for (const [f, F] of Object.entries(data.floors)) {
+    for (const p of F.pois) if (p.num) idx.set(norm(p.num), { floor: f, poi: p });
+    for (const p of F.pois) for (const a of p.a) if (!idx.has(norm(a))) idx.set(norm(a), { floor: f, poi: p });
+  }
+  return idx;
+}
+const find = (idx: ReturnType<typeof roomIndex>, code: string) => idx.get(code) ?? idx.get(code.replace(/\/\d$/, ''));
 
 /** Where each lab is on the map (a lab can have several rooms). */
 export function placeLabs(data: MapData | undefined, labs: Lab[]): Placed[] {
   if (!data) return [];
-  const idx = new Map<string, { floor: string; poi: Poi; exact: boolean }>();
-  for (const [f, F] of Object.entries(data.floors)) {
-    for (const p of F.pois) {
-      if (p.num) idx.set(norm(p.num), { floor: f, poi: p, exact: true });
-      for (const a of p.a) if (!idx.has(norm(a))) idx.set(norm(a), { floor: f, poi: p, exact: false });
-    }
-  }
+  const idx = roomIndex(data);
   const out: Placed[] = [];
   for (const lab of labs) {
-    const codes = [...new Set([...roomCodes(lab.location), ...(ROOM_HINTS[lab.slug] ?? [])])];
-    for (const code of codes) {
-      const hit = idx.get(code) ?? idx.get(code.replace(/\/\d$/, ''));
+    for (const code of new Set([...roomCodes(lab.location), ...(ROOM_HINTS[lab.slug] ?? [])])) {
+      const hit = find(idx, code);
       if (hit && !out.some((o) => o.lab.id === lab.id && o.poi.id === hit.poi.id)) out.push({ lab, code, floor: hit.floor, poi: hit.poi });
     }
   }
@@ -66,18 +82,25 @@ export function CampusMapView({ data, placed, focus, onFocus }: { data: MapData;
   const floors = Object.keys(data.floors);
   const focusPlace = focus ? placed.find((p) => p.lab.slug === focus) : undefined;
   const [floor, setFloor] = useState<string>(focusPlace?.floor ?? (floors.includes('1') ? '1' : floors[0]!));
+  const [tilt, setTilt] = useState(true);
   const F = data.floors[floor]!;
+  const T = tilt ? TILT : 1;
   const [bx, by, bw, bh] = F.box;
+  const cy = by + bh / 2;
+  const sy = (y: number) => cy + (y - cy) * T;                          // map y → screen y of the tilted plane
+  const pad = tilt ? 8 : 4;
+  const vb = { x: bx - pad, y: cy - (bh * T) / 2 - pad - (tilt ? LIFT * 2 : 0), w: bw + pad * 2, h: bh * T + pad * 2 + (tilt ? LIFT * 2 : 0) };
+
   const [view, setView] = useState<View>({ x: 0, y: 0, k: 1 });
   const [picked, setPicked] = useState<Poi | null>(null);
   const svgRef = useRef<SVGSVGElement>(null);
   const pointers = useRef(new Map<number, { x: number; y: number }>());
   const gesture = useRef<{ view: View; a: { x: number; y: number }; dist?: number; moved: boolean } | null>(null);
 
-  const toSvg = useCallback((cx: number, cy: number) => {
+  const toSvg = useCallback((cx: number, cyy: number) => {
     const svg = svgRef.current; const m = svg?.getScreenCTM();
-    if (!svg || !m) return { x: cx, y: cy };
-    const p = new DOMPoint(cx, cy).matrixTransform(m.inverse());
+    if (!svg || !m) return { x: cx, y: cyy };
+    const p = new DOMPoint(cx, cyy).matrixTransform(m.inverse());
     return { x: p.x, y: p.y };
   }, []);
   const clampK = (k: number) => Math.min(8, Math.max(1, k));
@@ -85,19 +108,29 @@ export function CampusMapView({ data, placed, focus, onFocus }: { data: MapData;
     const k = clampK(v.k * factor); const r = k / v.k;
     return { k, x: p.x - (p.x - v.x) * r, y: p.y - (p.y - v.y) * r };
   }), []);
-  const center = { x: bx + bw / 2, y: by + bh / 2 };
+  const center = { x: vb.x + vb.w / 2, y: vb.y + vb.h / 2 };
   const reset = () => setView({ x: 0, y: 0, k: 1 });
-  const flyTo = useCallback((p: Poi, k = 3.2) => setView({ k, x: bx + bw / 2 - p.x * k, y: by + bh / 2 - p.y * k }), [bx, by, bw, bh]);
+  const flyTo = useCallback((p: Poi, k = 3) => setView({ k, x: center.x - p.x * k, y: center.y - sy(p.y) * k }),
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [center.x, center.y, T, cy]);
 
-  // a focused lab: go to its floor, zoom to its room
+  // partner rooms and Technopark → kind per room id
+  const kindOf = useMemo(() => {
+    const m = new Map<string, PlaceKind>();
+    for (const p of F.pois) if (p.z === 'technopark') m.set(p.id, 'technopark');
+    const idx = roomIndex(data);
+    for (const [k, v] of Object.entries(PARTNER_ROOMS)) for (const code of v.rooms) { const hit = find(idx, norm(code)); if (hit && hit.floor === floor) m.set(hit.poi.id, k as PlaceKind); }
+    for (const p of placed) if (p.floor === floor) m.set(p.poi.id, 'lab');
+    return m;
+  }, [F, data, floor, placed]);
+
   useEffect(() => {
     if (!focusPlace) return;
     if (focusPlace.floor !== floor) { setFloor(focusPlace.floor); return; }
     flyTo(focusPlace.poi); setPicked(focusPlace.poi);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [focus, floor, focusPlace?.poi.id]);
+  }, [focus, floor, focusPlace?.poi.id, tilt]);
 
-  // wheel zoom (non-passive, so the page does not scroll)
   useEffect(() => {
     const svg = svgRef.current; if (!svg) return;
     const onWheel = (e: WheelEvent) => { e.preventDefault(); zoomAt(toSvg(e.clientX, e.clientY), Math.exp(-e.deltaY * 0.0018)); };
@@ -139,11 +172,52 @@ export function CampusMapView({ data, placed, focus, onFocus }: { data: MapData;
   const tap = (p: Poi) => { if (gesture.current?.moved) return; setPicked(p); };
 
   const onFloor = placed.filter((p) => p.floor === floor);
-  const labRooms = new Map(onFloor.map((p) => [p.poi.id, p]));
   const poiById = useMemo(() => new Map(F.pois.map((p) => [p.id, p])), [F]);
   const k = view.k;
   const pickedLabs = picked ? placed.filter((p) => p.poi.id === picked.id) : [];
+  const pickedKind = picked ? kindOf.get(picked.id) : undefined;
   const labsPerFloor = (f: string) => new Set(placed.filter((p) => p.floor === f).map((p) => p.lab.id)).size;
+  const plane = `matrix(1 0 0 ${T} 0 ${cy * (1 - T)})`;
+  const hot = F.rooms.filter((r) => kindOf.has(r.id));
+  const lift = tilt ? LIFT : 0;
+
+  // one marker per place (labs grouped per room)
+  const markers = useMemo(() => {
+    const out: { id: string; poi: Poi; kind: PlaceKind; label: string; focus: boolean }[] = [];
+    const byRoom = new Map<string, Placed[]>();
+    for (const p of onFloor) byRoom.set(p.poi.id, [...(byRoom.get(p.poi.id) ?? []), p]);
+    for (const [id, list] of byRoom) out.push({ id, poi: list[0]!.poi, kind: 'lab', label: list.map((l) => l.lab.name).join(' · '), focus: list.some((l) => l.lab.slug === focus) });
+    for (const [id, kind] of kindOf) {
+      if (kind === 'lab') continue;
+      const poi = poiById.get(id); if (!poi) continue;
+      out.push({ id, poi, kind, label: kind === 'technopark' ? 'Technopark' : PARTNER_ROOMS[kind as 'halyk' | 'huawei'].name, focus: false });
+    }
+    return out;
+  }, [onFloor, kindOf, poiById, focus]);
+  const techno = markers.filter((m) => m.kind === 'technopark');
+  const technoCenter = techno.length ? { x: techno.reduce((s, m) => s + m.poi.x, 0) / techno.length, y: Math.min(...techno.map((m) => m.poi.y)) - 6 } : null;
+
+  // labels that fit without overlapping (focus first, then labs, partners, Technopark, entrances)
+  const shown = useMemo(() => {
+    const boxes: [number, number, number, number][] = [];
+    const ok = new Set<string>();
+    const tryPut = (key: string, x: number, y: number, text: string, minK = 0) => {
+      if (k < minK) return;
+      const w = (text.length * 6.6 + 10) / k, h = 15 / k;
+      const bx0 = x - w / 2, by0 = y - h;
+      if (boxes.some(([x1, y1, w1, h1]) => bx0 < x1 + w1 && bx0 + w > x1 && by0 < y1 + h1 && by0 + h > y1)) return;
+      boxes.push([bx0, by0, w, h]); ok.add(key);
+    };
+    const pinY = (p: Poi) => sy(p.y) - lift - 12 / k;
+    // icons are always drawn: keep labels off them
+    for (const m of markers) if (m.kind !== 'technopark') boxes.push([m.poi.x - 8 / k, sy(m.poi.y) - lift - 8 / k, 16 / k, 16 / k]);
+    for (const e of F.entrances) boxes.push([e.x - 9 / k, sy(e.y) - 9 / k, 18 / k, 18 / k]);
+    const ms = [...markers].sort((a, b) => Number(b.focus) - Number(a.focus));
+    for (const m of ms) if (m.kind !== 'technopark') tryPut(m.id, m.poi.x, pinY(m.poi), m.label.length > 30 ? `${m.label.slice(0, 29)}…` : m.label);
+    if (technoCenter) tryPut('techno', technoCenter.x, sy(technoCenter.y) - lift - 12 / k, 'SDU Technopark');
+    for (const e of F.entrances) tryPut(e.id, e.x + (e.n.length * 3.3 + 11) / k, sy(e.y) + 4 / k, e.n, 1.4);
+    return ok;
+  }, [markers, technoCenter, F.entrances, k, lift, T, cy]);
 
   return (
     <div className="cmap">
@@ -156,41 +230,68 @@ export function CampusMapView({ data, placed, focus, onFocus }: { data: MapData;
             </button>
           ))}
         </div>
-        <div className="cmap-legend" aria-hidden>
-          <span><i className="lg-sitam" />SITAM lab</span><span><i className="lg-lab" />Lab</span><span><i className="lg-room" />Room</span>
+        <div className="cmap-legend" aria-label="Legend">
+          {PLACE_KINDS.map((p) => <span key={p.id}><i className={`lg-${p.id}`} />{p.label}</span>)}
+          <span><i className="lg-entrance" />Entrance</span>
         </div>
       </div>
 
       <div className="cmap-stage">
-        <svg ref={svgRef} className="cmap-svg" viewBox={`${bx} ${by} ${bw} ${bh}`} preserveAspectRatio="xMidYMid meet"
+        <svg ref={svgRef} className={tilt ? 'cmap-svg is-3d' : 'cmap-svg'} viewBox={`${vb.x} ${vb.y} ${vb.w} ${vb.h}`} preserveAspectRatio="xMidYMid meet"
           onPointerDown={onDown} onPointerMove={onMove} onPointerUp={onUp} onPointerCancel={onUp}
           role="img" aria-label={`${data.floorNames[floor]}, blocks F, G and I`}>
+          <defs>
+            <clipPath id="cmap-clip"><rect x={bx} y={by} width={bw} height={bh} /></clipPath>
+            <filter id="cmap-shadow" x="-10%" y="-10%" width="120%" height="130%"><feDropShadow dx="0" dy="2.2" stdDeviation="2.4" floodColor="#0a1930" floodOpacity=".16" /></filter>
+          </defs>
           <g transform={`translate(${view.x} ${view.y}) scale(${k})`}>
-            <path d={F.floor} className="m-plate" fillRule="evenodd" />
-            {F.corridors.map((d, i) => <path key={i} d={d} className="m-corr" />)}
-            {F.rooms.map((r) => {
-              const p = poiById.get(r.id); const sitam = labRooms.has(r.id);
-              const cls = sitam ? 'm-room is-sitam' : p?.t === 'lab' ? 'm-room is-lab' : p && ['wc', 'storage', 'tech'].includes(p.t) ? 'm-room is-service' : 'm-room';
-              return <path key={r.id} d={r.d} className={picked?.id === r.id ? `${cls} is-picked` : cls} style={{ strokeWidth: 0.5 / k }}
-                onClick={() => p && tap(p)} />;
+            {/* the floor */}
+            <g transform={plane} clipPath="url(#cmap-clip)">
+              <path d={F.plate} className="m-plate" fillRule="evenodd" filter="url(#cmap-shadow)" style={{ strokeWidth: 1 / k }} />
+              {F.rooms.filter((r) => !kindOf.has(r.id)).map((r) => {
+                const p = poiById.get(r.id);
+                return <path key={r.id} d={r.d} className={picked?.id === r.id ? 'm-room is-picked' : 'm-room'} style={{ strokeWidth: 0.5 / k }} onClick={() => p && tap(p)} />;
+              })}
+              {/* raised places: side (base) + top */}
+              {hot.map((r) => <path key={`b-${r.id}`} d={r.d} className={`m-side k-${kindOf.get(r.id)}`} />)}
+            </g>
+            {hot.map((r) => {
+              const p = poiById.get(r.id);
+              return (
+                <g key={`t-${r.id}`} transform={`translate(0 ${-lift}) ${plane}`}>
+                  <path d={r.d} className={`m-top k-${kindOf.get(r.id)}${picked?.id === r.id ? ' is-picked' : ''}`} style={{ strokeWidth: 0.6 / k }} onClick={() => p && tap(p)} />
+                </g>
+              );
             })}
-            <path d={F.stairs} className="m-stairs" style={{ strokeWidth: 0.5 / k }} />
-            <path d={F.walls} className="m-walls" fillRule="evenodd" />
+
+            {/* block letters */}
             {data.blocks.map((b) => (
-              <text key={b.id} x={b.x} y={b.y} className={b.dim ? 'm-block is-dim' : 'm-block'} fontSize={16 / Math.sqrt(k)}>{b.id}</text>
+              <text key={b.id} x={b.x} y={sy(b.y) - 10} className={b.dim ? 'm-block is-dim' : 'm-block'} fontSize={13 / Math.sqrt(k)}>{b.dim ? b.id : `Block ${b.id}`}</text>
             ))}
-            {F.pois.map((p) => {
-              if (!p.num || labRooms.has(p.id)) return null;
-              const side = Math.sqrt(p.area || 0) / data.unit; const fs = Math.min(7.6, side / 4.4);
-              if (fs * k < 2.4 * Math.min(k, 2.2) && k < 2.5) return null;
-              return <text key={p.id} x={p.x} y={p.y} className="m-num" fontSize={Math.max(fs, 2.2)}>{p.num}</text>;
-            })}
-            {onFloor.map((pl) => (
-              <g key={`${pl.lab.id}-${pl.poi.id}`} className={focus === pl.lab.slug ? 'm-pin is-focus' : 'm-pin'} transform={`translate(${pl.poi.x} ${pl.poi.y}) scale(${1 / k})`}
-                onClick={() => tap(pl.poi)} role="button" aria-label={`${pl.lab.name}, ${pl.code}`}>
-                <circle r={9} />
-                <path d="M-3 -4.5h6M-2 -4.5v3.2l-3.4 5.6a1 1 0 0 0 .9 1.5h9a1 1 0 0 0 .9-1.5L2 -1.3v-3.2" className="m-pin-icon" />
-                {k >= 1.6 && <text y={-14} className="m-pin-label">{pl.lab.name.length > 26 ? `${pl.lab.name.slice(0, 25)}…` : pl.lab.name}</text>}
+            {/* faint room numbers when zoomed in */}
+            {k >= 2.6 && F.pois.map((p) => (!p.num || kindOf.has(p.id) || ['storage', 'tech', 'wc'].includes(p.t)) ? null
+              : <text key={p.id} x={p.x} y={sy(p.y)} className="m-num" fontSize={9 / k}>{p.num}</text>)}
+
+            {/* entrances */}
+            {F.entrances.map((e) => (
+              <g key={e.id} className="m-entrance" transform={`translate(${e.x} ${sy(e.y)}) scale(${1 / k})`}>
+                <title>{e.n}</title>
+                <circle r={8} /><path d="M-3 -4v8h6M-1 0h5M2.5 -2l2 2-2 2" />
+                {shown.has(e.id) && <text x={11} y={4}>{e.n}</text>}
+              </g>
+            ))}
+
+            {/* markers */}
+            {technoCenter && (
+              <g className="m-zone" transform={`translate(${technoCenter.x} ${sy(technoCenter.y) - lift}) scale(${1 / k})`}>
+                {shown.has('techno') && <text y={-12}>SDU Technopark</text>}
+              </g>
+            )}
+            {markers.filter((m) => m.kind !== 'technopark').map((m) => (
+              <g key={m.id} className={`m-pin k-${m.kind}${m.focus ? ' is-focus' : ''}`} transform={`translate(${m.poi.x} ${sy(m.poi.y) - lift}) scale(${1 / k})`}
+                onClick={() => tap(m.poi)} role="button" aria-label={m.label}>
+                <circle r={6.5} />
+                {shown.has(m.id) && <text y={-12}>{m.label.length > 30 ? `${m.label.slice(0, 29)}…` : m.label}</text>}
               </g>
             ))}
           </g>
@@ -200,18 +301,25 @@ export function CampusMapView({ data, placed, focus, onFocus }: { data: MapData;
           <button type="button" aria-label="Zoom in" onClick={() => zoomAt(center, 1.4)}><Plus size={16} /></button>
           <button type="button" aria-label="Zoom out" onClick={() => zoomAt(center, 1 / 1.4)}><Minus size={16} /></button>
           <button type="button" aria-label="Show the whole floor" onClick={reset}><Maximize2 size={15} /></button>
+          <button type="button" aria-label={tilt ? 'Flat view' : '3D view'} title={tilt ? 'Flat view' : '3D view'} onClick={() => { setTilt(!tilt); reset(); }}>{tilt ? <Square size={15} /> : <Box size={15} />}</button>
         </div>
 
         {picked && (
           <div className="cmap-card" role="dialog" aria-label={picked.num ?? picked.n ?? 'Room'}>
             <button type="button" className="cmap-card-x" aria-label="Close" onClick={() => { setPicked(null); onFocus(undefined); }}><X size={15} /></button>
-            <small>{TYPE_LABEL[picked.t] ?? 'Room'} · Block {picked.b} · {data.floorNames[floor]}</small>
+            <small>{pickedLabs.length ? 'SITAM lab' : pickedKind === 'technopark' ? 'SDU Technopark' : pickedKind ? PARTNER_ROOMS[pickedKind as 'halyk' | 'huawei'].name : TYPE_LABEL[picked.t] ?? 'Room'} · Block {picked.b} · {data.floorNames[floor]}</small>
             <strong>{picked.num ?? picked.n}</strong>
-            {picked.n && picked.n !== picked.num && !/^Unlabeled/i.test(picked.n) && <span className="cmap-card-name">{picked.n}</span>}
+            {picked.n && picked.n !== picked.num && !/^Unlabeled/i.test(picked.n) && !pickedLabs.length && <span className="cmap-card-name">{picked.n}</span>}
             {pickedLabs.map((pl) => (
               <Link key={pl.lab.id} to="/labs/$slug" params={{ slug: pl.lab.slug }} className="cmap-card-lab">{pl.lab.name}<ArrowUpRight size={14} /></Link>
             ))}
           </div>
+        )}
+        {floor === '0' && !picked && (
+          <p className="cmap-hint"><DoorOpen size={14} />Ground floor: the Technopark and the entrances from the street.</p>
+        )}
+        {floor !== '0' && data.mainEntrance && (
+          <span className="cmap-exit" title="The main entrance of the building is in blocks A–C, to the right of block F">Main entrance · blocks A–C<ArrowRight size={14} /></span>
         )}
       </div>
       <p className="cmap-credit">Floor plans: SDU Map by Adilet Batyrbayev. Blocks F, G and I.</p>
