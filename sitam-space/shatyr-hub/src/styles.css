@@ -3004,3 +3004,78 @@ html.dark .cmap .m-zone text { fill: var(--k-technopark); }
 .cmap-credit { margin: 0; padding: 6px 12px; font-size: 11.5px; color: var(--muted-foreground); border-top: 1px solid var(--border); background: var(--card); }
 .cmap-exit { position: absolute; right: 12px; bottom: 12px; display: inline-flex; align-items: center; gap: 6px; padding: 7px 12px; border-radius: 999px; background: var(--m-entrance); color: #fff; font-size: 12.5px; font-weight: 700; box-shadow: 0 6px 16px -8px rgba(22,163,74,.7); pointer-events: none; }
 @media (max-width: 560px) { .cmap-exit { bottom: auto; top: 12px; right: 60px; font-size: 11.5px; } }
+
+/* ── v35.4: campus map = overview + one clear panel per block ── */
+.map-frame { height: auto; min-height: 320px; overflow: visible; }
+.cmap2 { --b-bg: #f4f7fb; --b-plate: #ffffff; --b-line: #b8c3d6; --b-room: #e8edf5; --b-room-line: #c3cddd; --b-service: #f1f3f7; --b-num: #61708c;
+  --b-lab: #f28c3d; --b-lab-line: #c4601a; --b-techno: #36b5a6; --b-techno-line: #1c8074; --b-entrance: #16a34a;
+  display: grid; gap: 0; }
+html.dark .cmap2 { --b-bg: #0e1a2e; --b-plate: #15243d; --b-line: #3a4f74; --b-room: #1d2f4d; --b-room-line: #2d4366; --b-service: #18263f; --b-num: #9fb0cf;
+  --b-lab-line: #ffb27a; --b-techno-line: #7fe0d4; }
+.cmap2 .cmap-bar { border-radius: 14px 14px 0 0; }
+.cmap2 .cmap-legend .lg-lab { background: var(--b-lab); }
+.cmap2 .cmap-legend .lg-technopark { background: var(--b-techno); }
+.cmap2 .cmap-legend .lg-room { background: var(--b-room); box-shadow: inset 0 0 0 1px var(--b-room-line); }
+.cmap2 .cmap-count { background: var(--b-lab); }
+.cmap-over { display: grid; grid-template-columns: 210px minmax(0, 1fr); gap: 16px; align-items: center; padding: 14px 16px; border-bottom: 1px solid var(--border); background: var(--card); }
+@media (max-width: 720px) { .cmap-over { grid-template-columns: 1fr; gap: 8px; } }
+.cmap-over-text { display: grid; gap: 4px; }
+.cmap-over-text strong { font-size: 16px; }
+.cmap-over-text span { font-size: 13px; color: var(--muted-foreground); line-height: 1.4; }
+.omap { display: block; width: 100%; height: 110px; }
+.omap .o-plate { fill: var(--b-room); stroke: var(--b-line); }
+.omap .o-block { cursor: pointer; }
+.omap .o-block rect { fill: color-mix(in oklab, var(--b-plate) 40%, transparent); stroke: var(--b-num); stroke-dasharray: 3 2; }
+.omap .o-block.has-labs rect { fill: color-mix(in oklab, var(--b-lab) 22%, transparent); stroke: var(--b-lab-line); stroke-dasharray: none; }
+.omap .o-block:hover rect { fill: color-mix(in oklab, var(--b-lab) 32%, transparent); }
+.omap .o-block text { fill: var(--foreground); text-anchor: middle; font-weight: 800; font-family: var(--font-ui, sans-serif); }
+.omap .o-dim { fill: var(--b-num); opacity: .5; text-anchor: middle; font-weight: 700; font-family: var(--font-ui, sans-serif); }
+.omap .o-exit path { fill: none; stroke: var(--b-entrance); stroke-linecap: round; stroke-linejoin: round; }
+.bmap-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; padding: 14px; background: var(--b-bg); }
+@media (max-width: 1100px) { .bmap-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (max-width: 680px) { .bmap-grid { grid-template-columns: 1fr; padding: 10px; } }
+.bmap { display: flex; flex-direction: column; border: 1px solid var(--border); border-radius: 14px; background: var(--card); overflow: hidden; scroll-margin: 90px; transition: box-shadow .2s, border-color .2s; }
+.bmap.is-focus { border-color: var(--b-lab); box-shadow: 0 0 0 3px color-mix(in oklab, var(--b-lab) 25%, transparent); }
+.bmap-head { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; padding: 10px 14px; border-bottom: 1px solid var(--border); }
+.bmap-head strong { font-size: 15px; }
+.bmap-head span { font-size: 12px; color: var(--muted-foreground); }
+.bmap-svg { display: block; width: 100%; height: auto; max-height: 460px; background: var(--b-bg); }
+.bmap-svg .b-bg { fill: var(--b-bg); }
+.bmap-svg .b-plate { fill: var(--b-plate); stroke: var(--b-line); stroke-linejoin: round; }
+.bmap-svg .b-room { fill: var(--b-room); stroke: var(--b-room-line); stroke-linejoin: round; cursor: pointer; }
+.bmap-svg .b-room:hover { fill: color-mix(in oklab, var(--b-room) 70%, var(--b-room-line)); }
+.bmap-svg .b-room.is-service { fill: var(--b-service); }
+.bmap-svg .b-room.is-lab { fill: var(--b-lab); stroke: var(--b-lab-line); }
+.bmap-svg .b-room.is-techno { fill: var(--b-techno); stroke: var(--b-techno-line); }
+.bmap-svg .b-room.is-picked { stroke: var(--foreground); }
+.bmap-svg .b-num { fill: var(--b-num); text-anchor: middle; dominant-baseline: central; font-family: var(--font-ui, sans-serif); font-weight: 600; pointer-events: none; }
+.bmap-svg .b-num.is-techno { fill: #fff; }
+.bmap-svg .b-badge { cursor: pointer; }
+.bmap-svg .b-badge circle { fill: #fff; stroke: var(--b-lab-line); }
+.bmap-svg .b-badge text { fill: var(--b-lab-line); text-anchor: middle; font-family: var(--font-ui, sans-serif); font-weight: 800; pointer-events: none; }
+html.dark .bmap-svg .b-badge text { fill: #c4601a; }
+html.dark .bmap-svg .b-badge circle { stroke: #c4601a; }
+.bmap-svg .b-badge.is-on circle { fill: #0a1930; stroke: #fff; }
+.bmap-svg .b-badge.is-on text { fill: #fff; }
+.bmap-svg .b-entrance circle { fill: var(--b-entrance); stroke: #fff; }
+.bmap-svg .b-entrance path { fill: none; stroke: #fff; stroke-linecap: round; stroke-linejoin: round; }
+.bmap-exit { display: flex; align-items: center; gap: 6px; margin: 0; padding: 8px 14px; font-size: 12.5px; font-weight: 600; color: var(--b-entrance); border-top: 1px solid var(--border); }
+.bmap-list { list-style: none; margin: 0; padding: 8px; display: grid; gap: 2px; border-top: 1px solid var(--border); }
+.bmap-list li { display: grid; grid-template-columns: 26px minmax(0, 1fr) auto; gap: 8px; align-items: center; padding: 6px; border-radius: 8px; }
+.bmap-list li.is-on { background: color-mix(in oklab, var(--b-lab) 12%, transparent); }
+.bmap-no { width: 24px; height: 24px; border-radius: 50%; border: 2px solid var(--b-lab-line); background: #fff; color: var(--b-lab-line); font-size: 12px; font-weight: 800; cursor: pointer; display: grid; place-items: center; padding: 0; }
+html.dark .bmap-no { border-color: #c4601a; color: #c4601a; }
+.bmap-list li.is-on .bmap-no { background: #0a1930; color: #fff; border-color: #0a1930; }
+.bmap-labs { display: grid; gap: 1px; min-width: 0; }
+.bmap-labs a { font-size: 13.5px; font-weight: 600; color: var(--foreground); text-decoration: none; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.bmap-labs a:hover { text-decoration: underline; text-underline-offset: 3px; }
+.bmap-room { font-size: 12px; font-weight: 700; color: var(--muted-foreground); font-variant-numeric: tabular-nums; }
+.bmap-picked { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin: 0 8px 8px; padding: 8px 10px; border-radius: 10px; background: var(--muted); font-size: 13px; }
+.bmap-picked.is-lab { background: color-mix(in oklab, var(--b-lab) 14%, transparent); }
+.bmap-picked a { display: inline-flex; align-items: center; gap: 3px; font-weight: 700; color: inherit; text-decoration: none; white-space: nowrap; }
+.bmap-picked button { border: 0; background: none; color: var(--muted-foreground); cursor: pointer; display: grid; place-items: center; }
+.cmap-note { display: flex; align-items: center; gap: 6px; margin: 0; padding: 10px 16px; font-size: 12.5px; color: var(--muted-foreground); background: var(--card); border-top: 1px solid var(--border); }
+.cmap2 .cmap-credit { border-radius: 0 0 14px 14px; }
+.cmap2 .bmap-labs a { color: var(--foreground); }
+.bmap.is-empty { align-self: start; }
+.bmap-empty { margin: 0; padding: 18px 14px; font-size: 13px; color: var(--muted-foreground); background: var(--b-bg); }

@@ -36,7 +36,7 @@ function CampusMap() {
     <main className="container content-page map-page">
       <PageHero
         title="Campus map"
-        text="Blocks F, G and I of the SDU main building, with the SITAM labs. Drag to move, scroll or pinch to zoom, pick a floor."
+        text="Where the SITAM labs are in blocks I, G and F of the SDU main building. Pick a floor, then find the numbered orange rooms."
         stats={[{ label: 'Labs on the map', value: map.data && labs.data ? onMap.size : undefined }]}
         action={<a className="btn-like map-open" href={SDU_MAP_URL} target="_blank" rel="noopener noreferrer"><ArrowUpRight size={15} />Full SDU navigator</a>}
       />

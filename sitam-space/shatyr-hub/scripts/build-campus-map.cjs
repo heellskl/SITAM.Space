@@ -59,7 +59,17 @@ for (const f of Object.keys(C.floors)) {
   const entrances = C.pois.filter((p) => p.floor === +f && p.type === 'entrance' && p.x >= x0 && p.x <= x1 && p.y >= y0 && p.y <= y1)
     .map((p) => { const hit = EN.find(([re]) => re.test(p.name)); if (!hit) return null; const [x, y] = rot([p.x, p.y]).map((v) => +v.toFixed(1)); return { id: p.id, n: hit[1], x, y }; })
     .filter(Boolean);
-  res.floors[f] = { box: [+y0.toFixed(1), +(W - x1).toFixed(1), +(y1 - y0).toFixed(1), +(x1 - x0).toFixed(1)], plate: path(plate), rooms, pois, entrances };
+  // per block: bounding box of its rooms (rotated coords), for the block panels
+  const bb = {};
+  const badgeY = Object.fromEntries(C.blocks.map((b) => [b.id, rot([b.x, b.y])[1]]));
+  for (const p of keepPois) {
+    const [, py] = rot([p.x, p.y]);
+    if (badgeY[p.block] != null && py < badgeY[p.block] - 14) continue;   // spine rooms: not part of the wing panel (our labs there are added by the site)
+    const pts = parse(roomById[p.id]).flat(); if (!pts.length) pts.push([p.x, p.y]);
+    for (const q of pts) { const [X, Y] = rot(q); const b = (bb[p.block] ||= [Infinity, Infinity, -Infinity, -Infinity]); b[0] = Math.min(b[0], X); b[1] = Math.min(b[1], Y); b[2] = Math.max(b[2], X); b[3] = Math.max(b[3], Y); }
+  }
+  const blocks = Object.fromEntries(Object.entries(bb).map(([k, [a, b, c, d]]) => [k, [+(a - 4).toFixed(1), +(b - 4).toFixed(1), +(c - a + 8).toFixed(1), +(d - b + 8).toFixed(1)]]));
+  res.floors[f] = { blocks, box: [+y0.toFixed(1), +(W - x1).toFixed(1), +(y1 - y0).toFixed(1), +(x1 - x0).toFixed(1)], plate: path(plate), rooms, pois, entrances };
 }
 for (const b of C.blocks) if (KEEP.has(b.id) || b.id === 'H') { const [x, y] = rot([b.x, b.y]); res.blocks.push({ id: b.id, x: +x.toFixed(1), y: +y.toFixed(1), dim: !KEEP.has(b.id) }); }
 // the main entrance (blocks A–C) lies beyond block F, to the right of the map
