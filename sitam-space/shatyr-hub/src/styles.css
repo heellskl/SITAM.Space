@@ -3079,3 +3079,27 @@ html.dark .bmap-no { border-color: #c4601a; color: #c4601a; }
 .cmap2 .bmap-labs a { color: var(--foreground); }
 .bmap.is-empty { align-self: start; }
 .bmap-empty { margin: 0; padding: 18px 14px; font-size: 13px; color: var(--muted-foreground); background: var(--b-bg); }
+/* v35.5: Technopark on the ground floor */
+.bmap-techno { display: grid; gap: 3px; padding: 10px 14px; background: color-mix(in oklab, var(--b-techno) 14%, var(--card)); border-bottom: 1px solid color-mix(in oklab, var(--b-techno) 35%, var(--border)); }
+.bmap-techno strong { font-size: 14px; color: var(--b-techno-line); letter-spacing: .02em; }
+html.dark .bmap-techno strong { color: var(--b-techno); }
+.bmap-techno span { font-size: 12.5px; line-height: 1.45; color: var(--muted-foreground); }
+.bmap-svg .b-zone { fill: var(--b-techno-line); text-anchor: middle; font-family: var(--font-ui, sans-serif); font-weight: 800; letter-spacing: .12em; paint-order: stroke; stroke: var(--b-plate); stroke-width: .8px; pointer-events: none; }
+html.dark .bmap-svg .b-zone { fill: var(--b-techno); }
+.bmap-svg .b-letter { cursor: pointer; }
+.bmap-svg .b-letter rect { fill: #fff; stroke: var(--b-techno-line); }
+.bmap-svg .b-letter text { fill: var(--b-techno-line); text-anchor: middle; font-family: var(--font-ui, sans-serif); font-weight: 800; pointer-events: none; }
+.bmap-svg .b-letter.is-on rect { fill: #0a1930; stroke: #fff; }
+.bmap-svg .b-letter.is-on text { fill: #fff; }
+.bmap-svg .b-entrance text { fill: #fff; text-anchor: middle; font-family: var(--font-ui, sans-serif); font-weight: 800; pointer-events: none; }
+.bmap-sub { border-top: 1px solid var(--border); }
+.bmap-sub h4 { margin: 0; padding: 10px 14px 0; font-size: 11.5px; font-weight: 700; text-transform: uppercase; letter-spacing: .06em; color: var(--muted-foreground); }
+.bmap-sub .bmap-list { border-top: 0; }
+.bmap-list-h { display: block !important; padding: 2px 6px 0 !important; font-size: 11.5px; font-weight: 700; text-transform: uppercase; letter-spacing: .06em; color: var(--muted-foreground); }
+.bmap-labs > span { font-size: 13.5px; font-weight: 600; }
+.bmap-no.is-techno { border-radius: 6px; border-color: var(--b-techno-line); color: var(--b-techno-line); }
+html.dark .bmap-no.is-techno { border-color: var(--b-techno); color: var(--b-techno); background: transparent; }
+.bmap-list li.is-on .bmap-no.is-techno { background: #0a1930; color: #fff; border-color: #0a1930; }
+.bmap-no.is-entrance { background: var(--b-entrance); border-color: var(--b-entrance); color: #fff; cursor: default; }
+.bmap-sub h4 { font-family: var(--font-ui, inherit); }
+@media (min-width: 1101px) { .bmap-grid.has-techno { grid-template-columns: minmax(0, 1fr) minmax(0, .8fr) minmax(0, 1.5fr); } }

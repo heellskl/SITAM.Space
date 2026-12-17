@@ -23,6 +23,22 @@ const ROOM_HINTS: Record<string, string[]> = {
   'multimedia-3d-lab-1109': ['I109'],
   'data-analytics-lab': ['F05/1'],
 };
+/** Labs whose room has no number on the plan: the room id on the plan. */
+const ROOM_ID_HINTS: Record<string, string[]> = {
+  'mcm-lab': ['r0_234_409'],
+};
+/** English names of the Technopark spaces (the plan names them in Russian). */
+const TECHNO_NAMES: [RegExp, string][] = [
+  [/Открытая Зона электронщиков/i, 'Open electronics zone'],
+  [/Сборочная линия/i, 'PCB assembly line'],
+  [/комната покраски/i, 'Painting room'],
+  [/Хромокей/i, 'Chroma key studio'],
+  [/Мастерская/i, 'Workshop · carpentry & welding'],
+  [/ЧПУ/i, 'Large CNC machine · 2000×1000 mm'],
+  [/Лаборатория МКМ/i, 'MCM Lab'],
+];
+const technoName = (p: Poi) => TECHNO_NAMES.find(([re]) => re.test(p.n ?? ''))?.[1] ?? p.n ?? p.num ?? 'Technopark space';
+const ENTRANCE_SHORT: Record<string, string> = { 'Entrance 1 · stairs': 'Stairs', 'Entrance 2 · lift': 'Lift', 'Entrance 3 · basement drive-in': 'Basement drive-in', 'Entrance corridor': 'Entrance corridor' };
 const BLOCK_ORDER = ['I', 'G', 'F'];
 const FLOOR_LABEL: Record<string, string> = { '0': 'Ground floor', '1': 'Floor 1', '2': 'Floor 2', '3': 'Floor 3', '4': 'Floor 4' };
 const FLOOR_SHORT: Record<string, string> = { '0': 'Ground', '1': '1', '2': '2', '3': '3', '4': '4' };
@@ -53,8 +69,15 @@ export function placeLabs(data: MapData | undefined, labs: Lab[]): Placed[] {
     for (const p of F.pois) if (p.num) idx.set(norm(p.num), { floor: f, poi: p });
     for (const p of F.pois) for (const a of p.a) if (!idx.has(norm(a))) idx.set(norm(a), { floor: f, poi: p });
   }
+  const byId = new Map<string, { floor: string; poi: Poi }>();
+  for (const [f, F] of Object.entries(data.floors)) for (const p of F.pois) byId.set(p.id, { floor: f, poi: p });
   const out: Placed[] = [];
   for (const lab of labs) {
+    const ids = ROOM_ID_HINTS[lab.slug];
+    if (ids) {
+      for (const id of ids) { const hit = byId.get(id); if (hit) out.push({ lab, code: roomCodes(lab.location)[0] ?? hit.poi.num ?? '', floor: hit.floor, poi: hit.poi }); }
+      if (out.some((o) => o.lab.id === lab.id)) continue;
+    }
     for (const code of new Set([...roomCodes(lab.location), ...(ROOM_HINTS[lab.slug] ?? [])])) {
       const hit = idx.get(code) ?? idx.get(code.replace(/\/\d$/, ''));
       if (hit && !out.some((o) => o.lab.id === lab.id && o.poi.id === hit.poi.id)) out.push({ lab, code, floor: hit.floor, poi: hit.poi });
@@ -85,6 +108,13 @@ function BlockPanel({ id, F, floorName, entries, techno, focus, picked, onPick, 
   const inPanel = pickedPoi && pickedPoi.b === id;
 
   const hasTechno = F.pois.some((p) => p.b === id && techno.has(p.id));
+  // Technopark spaces that are not one of our labs: lettered A, B, C…
+  const facilities = F.pois.filter((p) => p.b === id && techno.has(p.id) && !labRoom.has(p.id))
+    .sort((a, b) => a.x - b.x || a.y - b.y).map((p, i) => ({ poi: p, letter: String.fromCharCode(65 + i), name: technoName(p) }));
+  const zone = hasTechno ? (() => {
+    const pts = F.pois.filter((p) => p.b === id && techno.has(p.id));
+    return { x: pts.reduce((a, p) => a + p.x, 0) / pts.length, y: Math.min(...pts.map((p) => p.y)) };
+  })() : null;
   if (!entries.length && !hasTechno) {
     return (
       <section className="bmap is-empty" id={`block-${id}`} aria-label={`Block ${id}, ${floorName}`}>
@@ -97,9 +127,15 @@ function BlockPanel({ id, F, floorName, entries, techno, focus, picked, onPick, 
   return (
     <section className={entries.some((e) => e.labs.some((l) => l.lab.slug === focus)) ? 'bmap is-focus' : 'bmap'} id={`block-${id}`} aria-label={`Block ${id}, ${floorName}`}>
       <header className="bmap-head">
-        <strong>Block {id}</strong>
+        <strong>Block {id}{hasTechno ? ' · Technopark' : ''}</strong>
         <span>{entries.length ? `${entries.length} ${entries.length === 1 ? 'lab' : 'labs'}` : 'No SITAM labs here'}</span>
       </header>
+      {hasTechno && (
+        <div className="bmap-techno">
+          <strong>SDU Technopark</strong>
+          <span>The basement (ground floor) of block F: workshops, a CNC machine, an electronics zone and labs.{isEntranceBlock ? ' Come in by the stairs, the lift or the basement drive-in (green numbers).' : ''}</span>
+        </div>
+      )}
       <svg className="bmap-svg" viewBox={`${x} ${y} ${w} ${h}`} style={{ aspectRatio: `${w} / ${h}` }} role="img" aria-label={`Plan of block ${id}`}>
         <defs><clipPath id={clip}><rect x={x} y={y} width={w} height={h} rx={u * 2} /></clipPath></defs>
         <g clipPath={`url(#${clip})`}>
@@ -113,7 +149,7 @@ function BlockPanel({ id, F, floorName, entries, techno, focus, picked, onPick, 
           })}
           {/* room numbers */}
           {F.pois.map((p) => {
-            if (!p.num || SERVICE.has(p.t) || labRoom.has(p.id) || p.x < x || p.x > x + w || p.y < y || p.y > y + h) return null;
+            if (!p.num || SERVICE.has(p.t) || labRoom.has(p.id) || techno.has(p.id) || p.x < x || p.x > x + w || p.y < y || p.y > y + h) return null;
             const side = Math.sqrt(p.area || 0) / 0.3;
             if (side < 7) return null;
             return <text key={p.id} x={p.x} y={p.y} className={techno.has(p.id) ? 'b-num is-techno' : 'b-num'} fontSize={Math.max(u * 1.9, Math.min(u * 2.8, side / 3.2))}>{p.num}</text>;
@@ -126,12 +162,22 @@ function BlockPanel({ id, F, floorName, entries, techno, focus, picked, onPick, 
               <text fontSize={u * 3.6} dy={u * 1.25}>{e.no}</text>
             </g>
           ))}
-          {/* entrances (ground floor) */}
-          {isEntranceBlock && F.entrances.map((e) => (
+          {/* Technopark spaces: letters */}
+          {facilities.map((f) => (
+            <g key={f.poi.id} className={picked === f.poi.id ? 'b-letter is-on' : 'b-letter'} transform={`translate(${f.poi.x} ${f.poi.y})`} onClick={() => onPick(picked === f.poi.id ? null : f.poi.id)} role="button" aria-label={`${f.letter}. ${f.name}`}>
+              <rect x={-u * 2.8} y={-u * 2.8} width={u * 5.6} height={u * 5.6} rx={u * 1.2} style={{ strokeWidth: u * 0.5 }} />
+              <text fontSize={u * 3.4} dy={u * 1.2}>{f.letter}</text>
+            </g>
+          ))}
+          {zone && (
+            <text x={zone.x} y={zone.y - u * 7} className="b-zone" fontSize={u * 3.6}>SDU TECHNOPARK</text>
+          )}
+          {/* entrances (ground floor): numbered */}
+          {isEntranceBlock && F.entrances.map((e, i) => (
             <g key={e.id} className="b-entrance" transform={`translate(${e.x} ${e.y})`}>
               <title>{e.n}</title>
-              <circle r={u * 2.6} style={{ strokeWidth: u * 0.6 }} />
-              <path d={`M${-u} ${-u * 1.2}v${u * 2.4}M${-u * 0.2} 0h${u * 1.6}M${u * 0.8} ${-u * 0.7}l${u * 0.7} ${u * 0.7}-${u * 0.7} ${u * 0.7}`} style={{ strokeWidth: u * 0.45 }} />
+              <circle r={u * 2.8} style={{ strokeWidth: u * 0.6 }} />
+              <text fontSize={u * 3.2} dy={u * 1.1}>{i + 1}</text>
             </g>
           ))}
         </g>
@@ -139,6 +185,7 @@ function BlockPanel({ id, F, floorName, entries, techno, focus, picked, onPick, 
       {showMain && <p className="bmap-exit"><ArrowRight size={13} />Main entrance: blocks A–C, further to the right</p>}
       {entries.length > 0 && (
         <ol className="bmap-list">
+          {hasTechno && <li className="bmap-list-h">SITAM labs</li>}
           {entries.map((e) => (
             <li key={e.poi.id} className={picked === e.poi.id || e.labs.some((l) => l.lab.slug === focus) ? 'is-on' : undefined}>
               <button type="button" className="bmap-no" onClick={() => onPick(picked === e.poi.id ? null : e.poi.id)} aria-label={`Show room ${e.poi.num ?? ''}`}>{e.no}</button>
@@ -150,9 +197,35 @@ function BlockPanel({ id, F, floorName, entries, techno, focus, picked, onPick, 
           ))}
         </ol>
       )}
+      {facilities.length > 0 && (
+        <div className="bmap-sub">
+          <h4>Technopark spaces</h4>
+          <ol className="bmap-list is-techno">
+            {facilities.map((f) => (
+              <li key={f.poi.id} className={picked === f.poi.id ? 'is-on' : undefined}>
+                <button type="button" className="bmap-no is-techno" onClick={() => onPick(picked === f.poi.id ? null : f.poi.id)} aria-label={`Show ${f.name}`}>{f.letter}</button>
+                <span className="bmap-labs"><span>{f.name}</span></span>
+                <span className="bmap-room">{f.poi.num ?? ''}</span>
+              </li>
+            ))}
+          </ol>
+        </div>
+      )}
+      {isEntranceBlock && F.entrances.length > 0 && (
+        <div className="bmap-sub">
+          <h4>Entrances</h4>
+          <ol className="bmap-list is-entrance">
+            {F.entrances.map((e, i) => (
+              <li key={e.id}><span className="bmap-no is-entrance">{i + 1}</span><span className="bmap-labs"><span>{ENTRANCE_SHORT[e.n] ?? e.n}</span></span><span /></li>
+            ))}
+          </ol>
+        </div>
+      )}
       {inPanel && !pickedEntry && pickedPoi && (
         <div className="bmap-picked">
-          <span><strong>{pickedPoi.num ?? 'Room'}</strong>{techno.has(pickedPoi.id) ? ' · SDU Technopark' : ''}{pickedPoi.n && pickedPoi.n !== pickedPoi.num && !/^Unlabeled/i.test(pickedPoi.n) ? ` · ${pickedPoi.n}` : ''}</span>
+          <span>{techno.has(pickedPoi.id)
+            ? <><strong>{technoName(pickedPoi)}</strong>{pickedPoi.num ? ` · ${pickedPoi.num}` : ''} · SDU Technopark</>
+            : <><strong>{pickedPoi.num ?? 'Room'}</strong>{pickedPoi.n && pickedPoi.n !== pickedPoi.num && !/^Unlabeled/i.test(pickedPoi.n) ? ` · ${pickedPoi.n}` : ''}</>}</span>
           <button type="button" aria-label="Close" onClick={() => onPick(null)}><X size={14} /></button>
         </div>
       )}
@@ -243,20 +316,20 @@ export function CampusMapView({ data, placed, focus, onFocus }: { data: MapData;
       <div className="cmap-over">
         <div className="cmap-over-text">
           <strong>{FLOOR_LABEL[floor]}</strong>
-          <span>{floor === '0' ? 'Technopark and the street entrances are in block F.' : 'Main entrance → blocks A–C, to the right of block F.'}</span>
+          <span>{floor === '0' ? 'Basement level. SDU Technopark is in block F, with its own entrances.' : 'Main entrance → blocks A–C, to the right of block F.'}</span>
         </div>
         <Overview data={data} F={F} blocks={blocks} counts={counts}
           onBlock={(b) => rootRef.current?.querySelector(`#block-${b}`)?.scrollIntoView({ behavior: 'smooth', block: 'nearest' })} />
       </div>
 
-      <div className="bmap-grid">
+      <div className={techno.size ? 'bmap-grid has-techno' : 'bmap-grid'}>
         {blocks.map((b) => (
           <BlockPanel key={`${floor}-${b}`} id={b} F={F} floorName={FLOOR_LABEL[floor] ?? floor} entries={entriesBy[b] ?? []} techno={techno}
             focus={focus} picked={picked} onPick={pick} isEntranceBlock={floor === '0' && b === 'F'} showMain={floor !== '0' && b === 'F'} />
         ))}
       </div>
       {floor === '0' && (
-        <p className="cmap-note"><DoorOpen size={14} />Green circles in block F are the entrances from the street (stairs, lift, basement drive-in).</p>
+        <p className="cmap-note"><DoorOpen size={14} />The Technopark is the basement of block F. Green numbers on the plan are the entrances.</p>
       )}
       <p className="cmap-credit">Floor plans: SDU Map by Adilet Batyrbayev.</p>
     </div>
