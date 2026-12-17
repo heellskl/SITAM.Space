@@ -7,7 +7,7 @@
 import { Link } from '@tanstack/react-router';
 import { useQuery } from '@tanstack/react-query';
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { ArrowUpDown, ArrowUpRight, Car, DoorOpen, Footprints, X, type LucideIcon } from 'lucide-react';
+import { ArrowUpRight, DoorOpen, X } from 'lucide-react';
 import type { Lab } from '@/lib/api';
 
 type Poi = { id: string; n: string | null; num: string | null; a: string[]; t: string; b: string; x: number; y: number; area: number; z?: string };
@@ -38,13 +38,10 @@ const TECHNO_NAMES: [RegExp, string][] = [
   [/Лаборатория МКМ/i, 'MCM Lab'],
 ];
 const technoName = (p: Poi) => TECHNO_NAMES.find(([re]) => re.test(p.n ?? ''))?.[1] ?? p.n ?? p.num ?? 'Technopark space';
-const ENTRANCE_INFO: Record<string, { name: string; hint: string; icon: LucideIcon }> = {
-  'Entrance 1 · stairs': { name: 'Stairs', hint: 'Down the stairs from the street', icon: Footprints },
-  'Entrance 2 · lift': { name: 'Lift', hint: 'By lift from the floors above', icon: ArrowUpDown },
-  'Entrance 3 · basement drive-in': { name: 'Drive-in', hint: 'Basement drive-in for deliveries', icon: Car },
-  'Entrance corridor': { name: 'Corridor', hint: 'From the main corridor of the building', icon: DoorOpen },
+const ENTRANCE_NAME: Record<string, string> = {
+  'Entrance 1 · stairs': 'Stairs', 'Entrance 2 · lift': 'Lift', 'Entrance 3 · basement drive-in': 'Drive-in', 'Entrance corridor': 'Corridor',
 };
-const entranceInfo = (n: string) => ENTRANCE_INFO[n] ?? { name: n, hint: '', icon: DoorOpen };
+const entranceInfo = (n: string) => ({ name: ENTRANCE_NAME[n] ?? n });
 const BLOCK_ORDER = ['I', 'G', 'F'];
 const FLOOR_LABEL: Record<string, string> = { '0': 'Ground floor', '1': 'Floor 1', '2': 'Floor 2', '3': 'Floor 3', '4': 'Floor 4' };
 const FLOOR_SHORT: Record<string, string> = { '0': 'Ground', '1': '1', '2': '2', '3': '3', '4': '4' };
@@ -103,8 +100,13 @@ function BlockPanel({ id, F, floorName, entries, techno, focus, picked, onPick, 
   const [x, y, w, h] = useMemo(() => {
     let [x0, y0, w0, h0] = F.blocks[id]!; let x1 = x0 + w0, y1 = y0 + h0;
     for (const e of entries) { x0 = Math.min(x0, e.poi.x - 12); y0 = Math.min(y0, e.poi.y - 12); x1 = Math.max(x1, e.poi.x + 12); y1 = Math.max(y1, e.poi.y + 12); }
+    // exit signs: beside the building on the right, or under it for a door in the bottom wall
+    const [bx0, by0, bw0, bh0] = F.blocks[id]!;
+    for (const e of exitsOf(F, id, isEntranceBlock)) {
+      if (e.y > by0 + bh0 - 15) y1 = Math.max(y1, e.y + 24); else x1 = Math.max(x1, bx0 + bw0 + 92);
+    }
     return [x0, y0, x1 - x0, y1 - y0] as const;
-  }, [F, id, entries]);
+  }, [F, id, entries, isEntranceBlock]);
   const poiById = useMemo(() => new Map(F.pois.map((p) => [p.id, p])), [F]);
   const labRoom = new Map(entries.map((e) => [e.poi.id, e]));
   const u = Math.max(w, h) / 100;                                    // 1 % of the panel, for text and strokes
@@ -117,10 +119,6 @@ function BlockPanel({ id, F, floorName, entries, techno, focus, picked, onPick, 
   // Technopark spaces that are not one of our labs: lettered A, B, C…
   const facilities = F.pois.filter((p) => p.b === id && techno.has(p.id) && !labRoom.has(p.id))
     .sort((a, b) => a.x - b.x || a.y - b.y).map((p, i) => ({ poi: p, letter: String.fromCharCode(65 + i), name: technoName(p) }));
-  const zone = hasTechno ? (() => {
-    const pts = F.pois.filter((p) => p.b === id && techno.has(p.id));
-    return { x: pts.reduce((a, p) => a + p.x, 0) / pts.length, y: Math.min(...pts.map((p) => p.y)) };
-  })() : null;
   if (!entries.length && !hasTechno) {
     return (
       <section className="bmap is-empty" id={`block-${id}`} aria-label={`Block ${id}, ${floorName}`}>
@@ -139,7 +137,7 @@ function BlockPanel({ id, F, floorName, entries, techno, focus, picked, onPick, 
       {hasTechno && (
         <div className="bmap-techno">
           <strong>SDU Technopark</strong>
-          <span>The basement (ground floor) of block F: workshops, a CNC machine, an electronics zone and labs.{isEntranceBlock ? ' Come in by the stairs, the lift or the basement drive-in (green pins).' : ''}</span>
+          <span>The basement (ground floor) of block F: workshops, a CNC machine, an electronics zone and labs.{isEntranceBlock ? ' The green EXIT signs show the ways in and out.' : ''}</span>
         </div>
       )}
       <svg className="bmap-svg" viewBox={`${x} ${y} ${w} ${h}`} style={{ aspectRatio: `${w} / ${h}` }} role="img" aria-label={`Plan of block ${id}`}>
@@ -175,25 +173,22 @@ function BlockPanel({ id, F, floorName, entries, techno, focus, picked, onPick, 
               <text fontSize={u * 3.4} dy={u * 1.2}>{f.letter}</text>
             </g>
           ))}
-          {zone && (
-            <text x={zone.x} y={zone.y - u * 7} className="b-zone" fontSize={u * 3.6}>SDU TECHNOPARK</text>
-          )}
-          {/* entrances (ground floor): numbered */}
-          {isEntranceBlock && F.entrances.map((e, i) => (
-            <g key={e.id} className="b-entrance" transform={`translate(${e.x} ${e.y})`}>
-              <title>{`${i + 1}. ${entranceInfo(e.n).name}`}</title>
-              <path d={`M0 ${u * 0.6} C ${-u * 1.6} ${-u * 1.4} ${-u * 3.4} ${-u * 2.6} ${-u * 3.4} ${-u * 5} A ${u * 3.4} ${u * 3.4} 0 1 1 ${u * 3.4} ${-u * 5} C ${u * 3.4} ${-u * 2.6} ${u * 1.6} ${-u * 1.4} 0 ${u * 0.6} Z`} style={{ strokeWidth: u * 0.5 }} />
-              <text y={-u * 5} fontSize={u * 3.4} dy={u * 1.2}>{i + 1}</text>
-            </g>
-          ))}
+          {/* ways in / out: green EXIT tags right on the plan */}
+          {exitsOf(F, id, isEntranceBlock).map((e) => {
+            const [bx0, by0, bw0, bh0] = F.blocks[id]!;
+            const down = e.y > by0 + bh0 - 15;
+            const tx = down ? e.x : bx0 + bw0 + u * 2, ty = down ? e.y + u * 6 : e.y;
+            return (
+              <g key={e.id}>
+                <path d={down ? `M${e.x} ${e.y}V${ty}` : `M${e.x} ${e.y}H${tx}`} className="b-exit-lead" style={{ strokeWidth: u * 0.5, strokeDasharray: `${u * 1} ${u * 0.8}` }} />
+                <circle cx={e.x} cy={e.y} r={u * 1.3} className="b-exit-dot" style={{ strokeWidth: u * 0.45 }} />
+                <ExitTag x={tx} y={ty} u={u * 0.95} label={entranceInfo(e.n).name} anchor={down ? 'middle' : 'start'} />
+              </g>
+            );
+          })}
+          {showMain && <ExitTag x={x + w - u * 1} y={y + h * 0.17} u={u * 1.35} label="Main entrance A–C" anchor="end" />}
         </g>
       </svg>
-      {showMain && (
-        <div className="bmap-main-exit">
-          <DoorOpen size={20} aria-hidden />
-          <span><strong>Main entrance &amp; exit</strong><small>Blocks A–C · follow the main corridor to the right of block F</small></span>
-        </div>
-      )}
       {entries.length > 0 && (
         <ol className="bmap-list">
           {hasTechno && <li className="bmap-list-h">SITAM labs</li>}
@@ -222,23 +217,6 @@ function BlockPanel({ id, F, floorName, entries, techno, focus, picked, onPick, 
           </ol>
         </div>
       )}
-      {isEntranceBlock && F.entrances.length > 0 && (
-        <div className="bmap-sub">
-          <h4>Ways in</h4>
-          <ul className="bmap-exits">
-            {F.entrances.map((e, i) => {
-              const info = entranceInfo(e.n); const Icon = info.icon;
-              return (
-                <li key={e.id}>
-                  <span className="bmap-exit-no">{i + 1}</span>
-                  <Icon size={17} aria-hidden />
-                  <span><strong>{info.name}</strong>{info.hint && <small>{info.hint}</small>}</span>
-                </li>
-              );
-            })}
-          </ul>
-        </div>
-      )}
       {inPanel && !pickedEntry && pickedPoi && (
         <div className="bmap-picked">
           <span>{techno.has(pickedPoi.id)
@@ -257,12 +235,49 @@ function BlockPanel({ id, F, floorName, entries, techno, focus, picked, onPick, 
   );
 }
 
-/** The whole floor, small: where the three blocks are and where the main entrance is. */
-function Overview({ data, F, blocks, counts, onBlock }: { data: MapData; F: Floor; blocks: string[]; counts: Record<string, number>; onBlock: (b: string) => void }) {
-  const [bx, by, bw, bh] = F.box;
-  const u = bw / 100;
+/** A green exit sign on a plan: arrow + EXIT + where it leads. */
+function exitsOf(F: Floor, id: string, on: boolean) {
+  if (!on) return [];
+  const [bx, by, bw, bh] = F.blocks[id]!;
+  return F.entrances.filter((e) => e.x >= bx - 4 && e.x <= bx + bw + 4 && e.y >= by - 4 && e.y <= by + bh + 4);
+}
+
+function ExitTag({ x, y, u, label, anchor = 'middle' }: { x: number; y: number; u: number; label: string; anchor?: 'start' | 'middle' | 'end' }) {
+  const fs = u * 2.7, h = u * 5.4, pad = u * 1.4, icon = u * 3.6;
+  const word = 'EXIT';
+  const tw = (word.length * 0.72 + 0.6 + label.length * 0.56) * fs;
+  const W = pad + icon + u * 1 + tw + pad;
+  const left = anchor === 'end' ? x - W : anchor === 'start' ? x : x - W / 2;
+  const cy = y;
+  const ax = left + pad, ay = cy;
   return (
-    <svg className="omap" viewBox={`${bx - u * 2} ${by} ${bw + u * 18} ${bh}`} role="img" aria-label="Where the blocks are on this floor">
+    <g className="b-exit" role="img" aria-label={`Exit: ${label}`}>
+      <title>{`Exit · ${label}`}</title>
+      <rect x={left} y={cy - h / 2} width={W} height={h} rx={u * 1.2} style={{ strokeWidth: u * 0.4 }} />
+      {/* arrow */}
+      <path d={`M${ax} ${ay}h${icon}M${ax + icon - u * 1.4} ${ay - u * 1.4}l${u * 1.4} ${u * 1.4}-${u * 1.4} ${u * 1.4}`}
+        style={{ strokeWidth: u * 0.65 }} />
+      <text x={ax + icon + u * 1} y={cy} dy={fs * 0.36} fontSize={fs}>
+        <tspan className="b-exit-word">{word}</tspan><tspan className="b-exit-label" dx={fs * 0.6}>{label}</tspan>
+      </text>
+    </g>
+  );
+}
+
+/** The whole floor, small: where the three blocks are and where the main entrance is. */
+function Overview({ data, F, blocks, counts, onBlock, showMain }: { showMain: boolean; data: MapData; F: Floor; blocks: string[]; counts: Record<string, number>; onBlock: (b: string) => void }) {
+  // the whole outline (it runs on to blocks A–C on the right, where the main entrance is)
+  const [bx, by, bw, bh] = useMemo(() => {
+    const n = (F.plate.match(/-?\d+(?:\.\d+)?/g) ?? []).map(Number);
+    const xs = n.filter((_, i) => i % 2 === 0), ys = n.filter((_, i) => i % 2 === 1);
+    if (!xs.length) return F.box;
+    const x0 = Math.min(...xs), y0 = Math.min(...ys);
+    return [x0, y0, Math.max(...xs) - x0, Math.max(...ys) - y0];
+  }, [F]);
+  const u = bw / 100;
+  const main = showMain ? data.mainEntrance : undefined;
+  return (
+    <svg className="omap" viewBox={`${bx - u} ${by - u * 9} ${bw + u * 2} ${bh + u * 10}`} role="img" aria-label="Where the blocks are on this floor">
       <path d={F.plate} className="o-plate" fillRule="evenodd" style={{ strokeWidth: u * 0.25 }} />
       {blocks.map((b) => {
         const [x, y, w, h] = F.blocks[b]!;
@@ -274,11 +289,13 @@ function Overview({ data, F, blocks, counts, onBlock }: { data: MapData; F: Floo
         );
       })}
       {data.blocks.filter((b) => b.dim).map((b) => <text key={b.id} x={b.x} y={b.y} className="o-dim" fontSize={u * 3}>{b.id}</text>)}
-      <g className="o-exit" transform={`translate(${bx + bw - u * 4} ${by + bh * 0.42}) scale(1.6)`}>
-        <rect x={0} y={-u * 3.2} width={u * 11} height={u * 6.4} rx={u * 3.2} />
-        <path d={`M${u * 2.2} 0h${u * 6}M${u * 6.2} ${-u * 1.8}l${u * 2} ${u * 1.8}-${u * 2} ${u * 1.8}`} style={{ strokeWidth: u * 0.7 }} />
-        <text x={u * 5.5} y={u * 7} fontSize={u * 2.8}>Exit A–C</text>
-      </g>
+      {main && (
+        <g>
+          <circle cx={main.x} cy={main.y} r={u * 1.1} className="b-exit-dot" style={{ strokeWidth: u * 0.4 }} />
+          <path d={`M${main.x} ${main.y}V${by - u * 3}`} className="b-exit-lead" style={{ strokeWidth: u * 0.35, strokeDasharray: `${u * 0.8} ${u * 0.6}` }} />
+          <ExitTag x={main.x + u * 2} y={by - u * 3} u={u * 1.2} label="Main entrance · blocks A–C" anchor="end" />
+        </g>
+      )}
     </svg>
   );
 }
@@ -336,9 +353,9 @@ export function CampusMapView({ data, placed, focus, onFocus }: { data: MapData;
       <div className="cmap-over">
         <div className="cmap-over-text">
           <strong>{FLOOR_LABEL[floor]}</strong>
-          <span>{floor === '0' ? 'Basement level. SDU Technopark is in block F, with its own entrances.' : 'Main entrance → blocks A–C, to the right of block F.'}</span>
+          <span>{floor === '0' ? 'Basement level. SDU Technopark is in block F, with its own entrances.' : 'The main entrance and exit are in blocks A–C, to the right of block F (green EXIT sign).'}</span>
         </div>
-        <Overview data={data} F={F} blocks={blocks} counts={counts}
+        <Overview showMain={floor !== '0'} data={data} F={F} blocks={blocks} counts={counts}
           onBlock={(b) => rootRef.current?.querySelector(`#block-${b}`)?.scrollIntoView({ behavior: 'smooth', block: 'nearest' })} />
       </div>
 
@@ -349,7 +366,7 @@ export function CampusMapView({ data, placed, focus, onFocus }: { data: MapData;
         ))}
       </div>
       {floor === '0' && (
-        <p className="cmap-note"><DoorOpen size={14} />The Technopark is the basement of block F. Green pins on the plan are the ways in.</p>
+        <p className="cmap-note"><DoorOpen size={14} />The Technopark is the basement of block F. The green EXIT signs on the plan are the ways in and out.</p>
       )}
     </div>
   );

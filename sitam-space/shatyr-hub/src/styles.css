@@ -3022,7 +3022,7 @@ html.dark .cmap2 { --b-bg: #0e1a2e; --b-plate: #15243d; --b-line: #3a4f74; --b-r
 .cmap-over-text { display: grid; gap: 4px; }
 .cmap-over-text strong { font-size: 16px; }
 .cmap-over-text span { font-size: 13px; color: var(--muted-foreground); line-height: 1.4; }
-.omap { display: block; width: 100%; height: 110px; }
+.omap { display: block; width: 100%; height: 140px; }
 .omap .o-plate { fill: var(--b-room); stroke: var(--b-line); }
 .omap .o-block { cursor: pointer; }
 .omap .o-block rect { fill: color-mix(in oklab, var(--b-plate) 40%, transparent); stroke: var(--b-num); stroke-dasharray: 3 2; }
@@ -3076,7 +3076,7 @@ html.dark .bmap-no { border-color: #c4601a; color: #c4601a; }
 .bmap-picked button { border: 0; background: none; color: var(--muted-foreground); cursor: pointer; display: grid; place-items: center; }
 .cmap-note { display: flex; align-items: center; gap: 6px; margin: 0; padding: 10px 16px; font-size: 12.5px; color: var(--muted-foreground); background: var(--card); border-top: 1px solid var(--border); }
 .cmap2 .cmap-credit { border-radius: 0 0 14px 14px; }
-.cmap2 .bmap-labs a { color: var(--foreground); }
+.cmap2 .bmap-labs a, html.dark .cmap2 .bmap-labs a { color: var(--foreground); }
 .bmap.is-empty { align-self: start; }
 .bmap-empty { margin: 0; padding: 18px 14px; font-size: 13px; color: var(--muted-foreground); background: var(--b-bg); }
 /* v35.5: Technopark on the ground floor */
@@ -3103,22 +3103,15 @@ html.dark .bmap-no.is-techno { border-color: var(--b-techno); color: var(--b-tec
 .bmap-no.is-entrance { background: var(--b-entrance); border-color: var(--b-entrance); color: #fff; cursor: default; }
 .bmap-sub h4 { font-family: var(--font-ui, inherit); }
 @media (min-width: 1101px) { .bmap-grid.has-techno { grid-template-columns: minmax(0, 1fr) minmax(0, .8fr) minmax(0, 1.5fr); } }
-/* v35.6: entrances & exits */
-.bmap-svg .b-entrance { filter: drop-shadow(0 1.5px 1.5px rgba(10,25,48,.3)); }
-.bmap-svg .b-entrance-halo { fill: color-mix(in oklab, var(--b-entrance) 22%, transparent); stroke: none; }
-.bmap-svg .b-entrance path { fill: var(--b-entrance); stroke: #fff; }
-.bmap-svg .b-entrance text { fill: #fff; text-anchor: middle; font-family: var(--font-ui, sans-serif); font-weight: 800; }
-.bmap-exits { list-style: none; margin: 0; padding: 8px 10px 12px; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
-@media (max-width: 420px) { .bmap-exits { grid-template-columns: 1fr; } }
-.bmap-exits li { display: grid; grid-template-columns: 22px 18px minmax(0, 1fr); gap: 8px; align-items: center; padding: 8px 10px; border-radius: 10px; background: color-mix(in oklab, var(--b-entrance) 9%, var(--card)); border: 1px solid color-mix(in oklab, var(--b-entrance) 28%, var(--border)); color: var(--b-entrance); }
-.bmap-exits li strong { display: block; font-size: 13px; color: var(--foreground); }
-.bmap-exits li small { display: block; font-size: 11.5px; color: var(--muted-foreground); line-height: 1.3; }
-.bmap-exit-no { width: 22px; height: 22px; border-radius: 50%; display: grid; place-items: center; background: var(--b-entrance); color: #fff; font-size: 12px; font-weight: 800; }
-.bmap-main-exit { display: flex; align-items: center; gap: 10px; margin: 10px; padding: 10px 12px; border-radius: 12px; color: #fff; background: linear-gradient(135deg, #16a34a, #0f8a3c); box-shadow: 0 8px 18px -12px rgba(22,163,74,.8); }
-.bmap-main-exit strong { display: block; font-size: 13.5px; }
-.bmap-main-exit small { display: block; font-size: 12px; opacity: .9; line-height: 1.35; }
-.omap .o-exit rect { fill: var(--b-entrance); }
-.omap .o-exit path { stroke: #fff; }
-.omap .o-exit text { fill: var(--b-entrance); text-anchor: middle; font-family: var(--font-ui, sans-serif); font-weight: 800; }
+/* v35.7: exits = green EXIT signs on the plan */
+.cmap2 .b-exit { filter: drop-shadow(0 1px 1.5px rgba(10,25,48,.3)); pointer-events: none; }
+.cmap2 .b-exit rect { fill: var(--b-entrance); stroke: #fff; }
+.cmap2 .b-exit path { fill: none; stroke: #fff; stroke-linecap: round; stroke-linejoin: round; }
+.cmap2 .b-exit text { fill: #fff; font-family: var(--font-ui, sans-serif); }
+.cmap2 .b-exit-word { font-weight: 800; letter-spacing: .06em; }
+.cmap2 .b-exit-label { font-weight: 600; }
+html.dark .cmap2 .b-exit rect { stroke: rgba(255,255,255,.85); }
+.cmap2 .b-exit-lead { fill: none; stroke: var(--b-entrance); stroke-linecap: round; }
+.cmap2 .b-exit-dot { fill: var(--b-entrance); stroke: #fff; }
 .cmap2 .cmap-note { border-radius: 0 0 14px 14px; }
 .cmap2 .bmap-grid:last-child { border-radius: 0 0 14px 14px; }
