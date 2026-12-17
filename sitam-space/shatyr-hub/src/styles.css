@@ -3006,7 +3006,6 @@ html.dark .cmap .m-zone text { fill: var(--k-technopark); }
 @media (max-width: 560px) { .cmap-exit { bottom: auto; top: 12px; right: 60px; font-size: 11.5px; } }
 
 /* ── v35.4: campus map = overview + one clear panel per block ── */
-.map-frame { height: auto; min-height: 320px; overflow: visible; }
 .cmap2 { --b-bg: #f4f7fb; --b-plate: #ffffff; --b-line: #b8c3d6; --b-room: #e8edf5; --b-room-line: #c3cddd; --b-service: #f1f3f7; --b-num: #61708c;
   --b-lab: #f28c3d; --b-lab-line: #c4601a; --b-techno: #36b5a6; --b-techno-line: #1c8074; --b-entrance: #16a34a;
   display: grid; gap: 0; }
@@ -3115,3 +3114,10 @@ html.dark .cmap2 .b-exit rect { stroke: rgba(255,255,255,.85); }
 .cmap2 .b-exit-dot { fill: var(--b-entrance); stroke: #fff; }
 .cmap2 .cmap-note { border-radius: 0 0 14px 14px; }
 .cmap2 .bmap-grid:last-child { border-radius: 0 0 14px 14px; }
+
+/* v35.8: full map again; exits = green EXIT signs */
+.cmap .m-exit rect { fill: var(--m-entrance); stroke: #fff; stroke-width: 1.5; filter: drop-shadow(0 1px 1.5px rgba(10,25,48,.3)); }
+.cmap .m-exit path { fill: none; stroke: #fff; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+.cmap .m-exit text { font-family: var(--font-ui, sans-serif); font-size: 10.5px; font-weight: 600; fill: #fff; }
+.cmap .m-exit .m-exit-word { font-weight: 800; letter-spacing: .06em; }
+.cmap-exit b { font-weight: 800; letter-spacing: .06em; }
