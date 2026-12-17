@@ -2944,10 +2944,10 @@ html.dark .aw-cat.cat-project { color: #c4a8ff; } html.dark .aw-cat.cat-news { c
 
 /* map canvas (v35.2: clean 3D view) */
 .cmap { --m-bg: #f3f6fa; --m-plate: #ffffff; --m-plate-line: #b9c3d6; --m-room: #eef2f8; --m-room-line: #dde3ee; --m-text: #4a5676; --m-block: #0a1930;
-  --k-lab: #f08a3c; --k-lab-side: #b8571a; --k-technopark: #2bb3a3; --k-technopark-side: #1a7d72; --k-halyk: #1fa463; --k-halyk-side: #127046; --k-huawei: #e0393e; --k-huawei-side: #9e1d22;
+  --k-lab: #f08a3c; --k-lab-side: #b8571a; --k-technopark: #2bb3a3; --k-technopark-side: #1a7d72;
   --m-entrance: #16a34a; position: absolute; inset: 0; display: flex; flex-direction: column; background: radial-gradient(ellipse at 50% 40%, #fbfcfe 0%, var(--m-bg) 70%); }
 html.dark .cmap { --m-bg: #0b1526; --m-plate: #14223a; --m-plate-line: #33476b; --m-room: #1a2b47; --m-room-line: #22365a; --m-text: #a9b8d4; --m-block: #e6edf9;
-  --k-lab-side: #8a3f10; --k-technopark-side: #136058; --k-halyk-side: #0d5434; --k-huawei-side: #7a1418; background: radial-gradient(ellipse at 50% 40%, #12203a 0%, var(--m-bg) 70%); }
+  --k-lab-side: #8a3f10; --k-technopark-side: #136058; background: radial-gradient(ellipse at 50% 40%, #12203a 0%, var(--m-bg) 70%); }
 .cmap-bar { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; padding: 10px 12px; border-bottom: 1px solid var(--border); background: var(--card); }
 .cmap-floors { display: flex; gap: 6px; flex-wrap: wrap; }
 .cmap-floors button { position: relative; height: 34px; min-width: 40px; padding: 0 12px; border-radius: 999px; border: 1px solid var(--border); background: var(--card); color: var(--foreground); font-size: 13px; font-weight: 600; cursor: pointer; }
@@ -2957,7 +2957,6 @@ html.dark .cmap { --m-bg: #0b1526; --m-plate: #14223a; --m-plate-line: #33476b; 
 .cmap-legend span { display: inline-flex; align-items: center; gap: 5px; }
 .cmap-legend i { width: 12px; height: 12px; border-radius: 3px; display: inline-block; }
 .cmap-legend .lg-lab { background: var(--k-lab); } .cmap-legend .lg-technopark { background: var(--k-technopark); }
-.cmap-legend .lg-halyk { background: var(--k-halyk); } .cmap-legend .lg-huawei { background: var(--k-huawei); }
 .cmap-legend .lg-room { background: var(--m-room); box-shadow: inset 0 0 0 1px var(--m-plate-line); }
 .cmap-legend .lg-entrance { background: var(--m-entrance); border-radius: 50%; }
 @media (max-width: 720px) { .cmap-legend { gap: 8px; font-size: 11px; } }
@@ -2970,18 +2969,16 @@ html.dark .cmap { --m-bg: #0b1526; --m-plate: #14223a; --m-plate-line: #33476b; 
 .cmap .m-room.is-picked { fill: color-mix(in oklab, var(--m-room) 55%, var(--m-plate-line)); }
 .cmap .m-side { stroke: none; }
 .cmap .m-side.k-lab { fill: var(--k-lab-side); } .cmap .m-side.k-technopark { fill: var(--k-technopark-side); }
-.cmap .m-side.k-halyk { fill: var(--k-halyk-side); } .cmap .m-side.k-huawei { fill: var(--k-huawei-side); }
 .cmap .m-top { stroke: rgba(255,255,255,.75); stroke-linejoin: round; cursor: pointer; transition: filter .15s; }
 .cmap .m-top:hover, .cmap .m-top.is-picked { filter: brightness(1.08) saturate(1.1); }
 .cmap .m-top.k-lab { fill: var(--k-lab); } .cmap .m-top.k-technopark { fill: var(--k-technopark); }
-.cmap .m-top.k-halyk { fill: var(--k-halyk); } .cmap .m-top.k-huawei { fill: var(--k-huawei); }
 .cmap .m-block { fill: var(--m-block); text-anchor: middle; font-family: var(--font-ui, sans-serif); font-weight: 800; letter-spacing: .04em; pointer-events: none; opacity: .55; }
 .cmap .m-block.is-dim { opacity: .18; }
 .cmap .m-num { fill: var(--m-text); text-anchor: middle; dominant-baseline: middle; font-family: var(--font-ui, sans-serif); font-weight: 600; pointer-events: none; opacity: .6; }
 .cmap .m-pin, .cmap .m-zone, .cmap .m-entrance, .cmap .m-main-entrance { font-family: var(--font-ui, sans-serif); }
 .cmap .m-pin { cursor: pointer; }
 .cmap .m-pin circle { stroke: #fff; stroke-width: 2.5; filter: drop-shadow(0 2px 3px rgba(10,25,48,.3)); }
-.cmap .m-pin.k-lab circle { fill: var(--k-lab); } .cmap .m-pin.k-halyk circle { fill: var(--k-halyk); } .cmap .m-pin.k-huawei circle { fill: var(--k-huawei); }
+.cmap .m-pin.k-lab circle { fill: var(--k-lab); }
 .cmap .m-pin.is-focus circle { stroke-width: 3.5; r: 8.5; }
 .cmap .m-pin text, .cmap .m-zone text { text-anchor: middle; font-size: 11.5px; font-weight: 800; fill: var(--m-block); paint-order: stroke; stroke: var(--m-plate); stroke-width: 3.5px; stroke-linejoin: round; pointer-events: none; }
 .cmap .m-zone text { fill: var(--k-technopark-side); font-size: 13px; letter-spacing: .02em; }

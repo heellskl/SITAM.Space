@@ -1,7 +1,7 @@
 // Campus map (v35.2): blocks F, G and I of the SDU main building, drawn from SDU Map's floor plans
 // (SDU Map by Adilet Batyrbayev, used with permission; data: public/campus/sdu-map.json, built by
 // scripts/build-campus-map.cjs). A clean, slightly tilted (3D) view: only our places are coloured and raised —
-// SITAM labs, the Technopark and partner rooms (Halyk Bank, Huawei); every other room is a faint outline.
+// SITAM labs and the Technopark; every other room is a faint outline.
 // Pan with drag, zoom with the wheel, pinch or the buttons; floors Ground–4; entrances marked.
 import { Link } from '@tanstack/react-router';
 import { useQuery } from '@tanstack/react-query';
@@ -15,15 +15,10 @@ export type MapData = { unit: number; floorNames: Record<string, string>; floors
 type View = { x: number; y: number; k: number };
 
 /** Kinds of places drawn in colour. Everything else is a faint room. */
-export type PlaceKind = 'lab' | 'technopark' | 'halyk' | 'huawei';
+export type PlaceKind = 'lab' | 'technopark';
 export const PLACE_KINDS: { id: PlaceKind | 'room'; label: string }[] = [
-  { id: 'lab', label: 'SITAM labs' }, { id: 'technopark', label: 'Technopark' }, { id: 'halyk', label: 'Halyk Bank' }, { id: 'huawei', label: 'Huawei' }, { id: 'room', label: 'Room' },
+  { id: 'lab', label: 'Labs' }, { id: 'technopark', label: 'Technopark' }, { id: 'room', label: 'Room' },
 ];
-/** Partner rooms (room codes as on the plan, e.g. 'G108'). Fill in when the rooms are known. */
-export const PARTNER_ROOMS: Record<'halyk' | 'huawei', { name: string; rooms: string[] }> = {
-  halyk: { name: 'Halyk Bank', rooms: [] },
-  huawei: { name: 'Huawei', rooms: [] },
-};
 /** Rooms of labs whose page does not give a code the map knows (typos, "SDU Technopark"…). */
 const ROOM_HINTS: Record<string, string[]> = {
   'multimedia-3d-lab-1109': ['I109'],
@@ -114,15 +109,13 @@ export function CampusMapView({ data, placed, focus, onFocus }: { data: MapData;
     // eslint-disable-next-line react-hooks/exhaustive-deps
     [center.x, center.y, T, cy]);
 
-  // partner rooms and Technopark → kind per room id
+  // Technopark and SITAM labs → kind per room id
   const kindOf = useMemo(() => {
     const m = new Map<string, PlaceKind>();
     for (const p of F.pois) if (p.z === 'technopark') m.set(p.id, 'technopark');
-    const idx = roomIndex(data);
-    for (const [k, v] of Object.entries(PARTNER_ROOMS)) for (const code of v.rooms) { const hit = find(idx, norm(code)); if (hit && hit.floor === floor) m.set(hit.poi.id, k as PlaceKind); }
     for (const p of placed) if (p.floor === floor) m.set(p.poi.id, 'lab');
     return m;
-  }, [F, data, floor, placed]);
+  }, [F, floor, placed]);
 
   useEffect(() => {
     if (!focusPlace) return;
@@ -190,7 +183,7 @@ export function CampusMapView({ data, placed, focus, onFocus }: { data: MapData;
     for (const [id, kind] of kindOf) {
       if (kind === 'lab') continue;
       const poi = poiById.get(id); if (!poi) continue;
-      out.push({ id, poi, kind, label: kind === 'technopark' ? 'Technopark' : PARTNER_ROOMS[kind as 'halyk' | 'huawei'].name, focus: false });
+      out.push({ id, poi, kind, label: 'Technopark', focus: false });
     }
     return out;
   }, [onFloor, kindOf, poiById, focus]);
@@ -232,7 +225,6 @@ export function CampusMapView({ data, placed, focus, onFocus }: { data: MapData;
         </div>
         <div className="cmap-legend" aria-label="Legend">
           {PLACE_KINDS.map((p) => <span key={p.id}><i className={`lg-${p.id}`} />{p.label}</span>)}
-          <span><i className="lg-entrance" />Entrance</span>
         </div>
       </div>
 
@@ -307,7 +299,7 @@ export function CampusMapView({ data, placed, focus, onFocus }: { data: MapData;
         {picked && (
           <div className="cmap-card" role="dialog" aria-label={picked.num ?? picked.n ?? 'Room'}>
             <button type="button" className="cmap-card-x" aria-label="Close" onClick={() => { setPicked(null); onFocus(undefined); }}><X size={15} /></button>
-            <small>{pickedLabs.length ? 'SITAM lab' : pickedKind === 'technopark' ? 'SDU Technopark' : pickedKind ? PARTNER_ROOMS[pickedKind as 'halyk' | 'huawei'].name : TYPE_LABEL[picked.t] ?? 'Room'} · Block {picked.b} · {data.floorNames[floor]}</small>
+            <small>{pickedLabs.length ? 'SITAM lab' : pickedKind === 'technopark' ? 'SDU Technopark' : TYPE_LABEL[picked.t] ?? 'Room'} · Block {picked.b} · {data.floorNames[floor]}</small>
             <strong>{picked.num ?? picked.n}</strong>
             {picked.n && picked.n !== picked.num && !/^Unlabeled/i.test(picked.n) && !pickedLabs.length && <span className="cmap-card-name">{picked.n}</span>}
             {pickedLabs.map((pl) => (
